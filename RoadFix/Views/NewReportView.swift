@@ -14,6 +14,7 @@ struct NewReportView: View {
     @State private var description: String = ""
     @State private var selectedItem: PhotosPickerItem?
     @State private var selectedImage: UIImage?
+    @State private var photoError: String?
     @State private var showPhotoSourceDialog = false
     @State private var showPhotoLibrary = false
     @State private var showCamera = false
@@ -103,11 +104,31 @@ struct NewReportView: View {
                             .ignoresSafeArea()
                     }
                     .onChange(of: selectedItem) { _, newItem in
+                        photoError = nil
+                        guard let newItem else { return }
                         Task {
-                            if let data = try? await newItem?.loadTransferable(type: Data.self) {
-                                selectedImage = UIImage(data: data)
+                            do {
+                                if let data = try await newItem.loadTransferable(type: Data.self),
+                                   let image = UIImage(data: data) {
+                                    selectedImage = image
+                                } else {
+                                    photoError = String(localized: "Couldn't open this photo. Choose another one.")
+                                }
+                            } catch {
+                                // e.g. an iCloud photo that can't be downloaded.
+                                CrashReporting.record(error, action: "load picked photo")
+                                photoError = String(localized: "Couldn't open this photo. Choose another one.")
                             }
                         }
+                    }
+                    .onChange(of: selectedImage) { _, image in
+                        if image != nil { photoError = nil }
+                    }
+
+                    if let photoError {
+                        Label(photoError, systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.red)
                     }
                 }
 
@@ -173,6 +194,10 @@ struct NewReportView: View {
                                 openURL(url)
                             }
                         }
+                    } else if pinnedLocation == nil && locationManager.failedToLocate {
+                        Text("Couldn't find your location. Tap the map to pin the issue, or try Use My Current Location again.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     } else if pinnedLocation == nil {
                         Text("Fetching current location…")
                             .font(.caption)
@@ -305,9 +330,15 @@ struct NewReportView: View {
             Button {
                 isCheckingVerification = true
                 Task {
-                    await authViewModel.refreshEmailVerification()
-                    if !authViewModel.isEmailVerified {
-                        verificationMessage = String(localized: "Your email isn't confirmed yet. Check your inbox and spam folder.")
+                    do {
+                        try await authViewModel.refreshEmailVerification()
+                        if !authViewModel.isEmailVerified {
+                            verificationMessage = String(localized: "Your email isn't confirmed yet. Check your inbox and spam folder.")
+                        }
+                    } catch {
+                        // Without a connection the app can't tell, so it
+                        // mustn't say the email isn't confirmed.
+                        verificationMessage = ErrorMessage.describe(error, action: "check email verification")
                     }
                     isCheckingVerification = false
                 }
@@ -325,7 +356,9 @@ struct NewReportView: View {
                         try await authViewModel.resendVerificationEmail()
                         verificationMessage = String(localized: "Email sent. It can take a few minutes to arrive.")
                     } catch {
-                        verificationMessage = String(localized: "Couldn't send the email. Wait a few minutes and try again.")
+                        // Too many requests, no connection, or (sent to
+                        // Sentry) something unexpected.
+                        verificationMessage = ErrorMessage.describe(error, action: "resend verification email")
                     }
                 }
             }

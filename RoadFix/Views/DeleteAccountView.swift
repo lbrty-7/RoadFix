@@ -61,7 +61,7 @@ struct DeleteAccountView: View {
                 try await authViewModel.deleteAccount(password: password)
                 // Signed out now; RootView switches to the login screen.
             } catch {
-                errorMessage = AuthViewModel.changePasswordErrorMessage(error)
+                errorMessage = AuthViewModel.accountErrorMessage(error)
                 isDeleting = false
             }
         }

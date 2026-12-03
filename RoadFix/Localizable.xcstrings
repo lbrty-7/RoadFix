@@ -611,6 +611,70 @@
         }
       }
     },
+    "Couldn't find your location. Tap the map to pin the issue, or try Use My Current Location again." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locația dvs. nu a putut fi determinată. Atingeți harta pentru a marca problema sau încercați din nou „Folosiți locația mea curentă”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось определить ваше местоположение. Коснитесь карты, чтобы отметить проблему, или снова нажмите «Использовать текущую геопозицию»."
+          }
+        }
+      }
+    },
+    "Couldn't load the reports" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesizările nu au putut fi încărcate"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить заявки"
+          }
+        }
+      }
+    },
+    "Couldn't load your account because there's no connection. Check your connection and log in again." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contul nu a putut fi încărcat deoarece nu există conexiune. Verificați conexiunea și autentificați-vă din nou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить аккаунт: нет подключения. Проверьте подключение и войдите снова."
+          }
+        }
+      }
+    },
+    "Couldn't open this photo. Choose another one." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Această fotografie nu a putut fi deschisă. Alegeți alta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось открыть это фото. Выберите другое."
+          }
+        }
+      }
+    },
     "Couldn't save the note." : {
       "localizations" : {
         "ro" : {
@@ -639,22 +703,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Не удалось сохранить изменения."
-          }
-        }
-      }
-    },
-    "Couldn't send the email. Wait a few minutes and try again." : {
-      "localizations" : {
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E-mailul nu a putut fi trimis. Așteaptă câteva minute și încearcă din nou."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не удалось отправить письмо. Подождите несколько минут и попробуйте снова."
           }
         }
       }
@@ -1233,6 +1281,38 @@
         }
       }
     },
+    "The photo couldn't be loaded." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotografia nu a putut fi încărcată."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить фото."
+          }
+        }
+      }
+    },
+    "This account has been turned off. To ask why, use the support contact on the RoadFix App Store page." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest cont a fost dezactivat. Pentru a afla motivul, folosiți contactul de asistență de pe pagina RoadFix din App Store."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот аккаунт отключён. Чтобы узнать причину, воспользуйтесь контактом поддержки на странице RoadFix в App Store."
+          }
+        }
+      }
+    },
     "This photo is too large to send. Choose another photo or remove it." : {
       "localizations" : {
         "ro" : {
@@ -1245,6 +1325,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Эта фотография слишком большая для отправки. Выберите другую или удалите её."
+          }
+        }
+      }
+    },
+    "Try Again" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Încercați din nou"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторить"
           }
         }
       }

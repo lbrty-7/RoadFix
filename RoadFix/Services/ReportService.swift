@@ -45,6 +45,11 @@ class ReportService: ObservableObject {
     @Published var myReports: [Report] = []
     // Set when a write fails; ContentView shows it and clears it.
     @Published var actionError: String?
+    // Set when a live listener stops with an error (a stopped listener
+    // doesn't restart by itself). The map, dashboard and My Reports show
+    // it in a banner with Try Again; cleared by the next snapshot.
+    @Published var reportsLoadError: String?
+    @Published var myReportsLoadError: String?
     // The status each of the user's reports had when they last opened it,
     // kept on the device. A different current status means staff changed
     // it since, which My Reports shows as "Updated".
@@ -89,22 +94,37 @@ class ReportService: ObservableObject {
     // own reports (My Reports) so they update as soon as anyone submits,
     // upvotes or changes a status.
     func startListening() {
-        guard listener == nil else { return }
         loadSeenStatuses()
+        listenToReports()
+        listenToMyReports()
+    }
+
+    /// Try Again on the load-error banner: restarts the listeners that stopped.
+    func retryListening() {
+        reportsLoadError = nil
+        myReportsLoadError = nil
+        startListening()
+    }
+
+    private func listenToReports() {
+        guard listener == nil else { return }
         listener = reportsCollection
             .order(by: "createdAt", descending: true)
             .limit(to: Self.listLimit)
             .addSnapshotListener { [weak self] snapshot, error in
-            guard let self, let documents = snapshot?.documents else {
+            guard let self else { return }
+            guard let documents = snapshot?.documents else {
                 if let error {
                     print("Reports listener error: \(error.localizedDescription)")
-                    CrashReporting.record(error, action: "listen to reports")
+                    self.reportsLoadError = ErrorMessage.describe(error, action: "listen to reports")
+                    self.listener?.remove()
+                    self.listener = nil
                 }
                 return
             }
+            self.reportsLoadError = nil
             self.reports = Self.newestFirst(documents)
         }
-        listenToMyReports()
     }
 
     // The user's own reports, with no limit: firestore.rules lets anyone list
@@ -118,13 +138,17 @@ class ReportService: ObservableObject {
         myReportsListener = reportsCollection
             .whereField("reporterId", isEqualTo: uid)
             .addSnapshotListener(includeMetadataChanges: true) { [weak self] snapshot, error in
-            guard let self, let documents = snapshot?.documents else {
+            guard let self else { return }
+            guard let documents = snapshot?.documents else {
                 if let error {
                     print("My reports listener error: \(error.localizedDescription)")
-                    CrashReporting.record(error, action: "listen to my reports")
+                    self.myReportsLoadError = ErrorMessage.describe(error, action: "listen to my reports")
+                    self.myReportsListener?.remove()
+                    self.myReportsListener = nil
                 }
                 return
             }
+            self.myReportsLoadError = nil
             self.myReports = Self.newestFirst(documents)
         }
     }
@@ -135,6 +159,8 @@ class ReportService: ObservableObject {
         myReportsListener?.remove()
         myReportsListener = nil
         myReports = []
+        reportsLoadError = nil
+        myReportsLoadError = nil
     }
 
     /// A report from the city list or, for an older one of the user's own
@@ -317,7 +343,7 @@ class ReportService: ObservableObject {
         if let cached = photoCache.object(forKey: reportID as NSString) {
             return cached
         }
-        guard let snapshot = try? await photosCollection.document(reportID).getDocument(),
+        guard let snapshot = await Self.document(photosCollection.document(reportID), action: "load photo"),
               let data = snapshot.data()?["data"] as? Data,
               let image = UIImage(data: data) else {
             return nil
@@ -333,13 +359,24 @@ class ReportService: ObservableObject {
         if let cached = photoCache.object(forKey: key) {
             return cached
         }
-        guard let snapshot = try? await thumbnailsCollection.document(reportID).getDocument(),
+        guard let snapshot = await Self.document(thumbnailsCollection.document(reportID), action: "load thumbnail"),
               let data = snapshot.data()?["data"] as? Data,
               let image = UIImage(data: data) else {
             return await photo(for: reportID)
         }
         photoCache.setObject(image, forKey: key)
         return image
+    }
+
+    // nil makes ReportPhotoView show its "couldn't load" icon. Unexpected
+    // errors (not a lost connection) also go to Sentry.
+    private static func document(_ reference: DocumentReference, action: String) async -> DocumentSnapshot? {
+        do {
+            return try await reference.getDocument()
+        } catch {
+            CrashReporting.record(error, action: action)
+            return nil
+        }
     }
 
     /// True while one of the user's reports is saved on the phone but not on
