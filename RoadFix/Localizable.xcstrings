@@ -499,6 +499,22 @@
         }
       }
     },
+    "Confirm Password" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmați parola"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтвердите пароль"
+          }
+        }
+      }
+    },
     "Confirm Your Email" : {
       "localizations" : {
         "ro" : {
@@ -963,6 +979,22 @@
         }
       }
     },
+    "Join RoadFix to report issues around your city." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alăturați-vă RoadFix pentru a semnala problemele din orașul dvs."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Присоединяйтесь к RoadFix, чтобы сообщать о проблемах в вашем городе."
+          }
+        }
+      }
+    },
     "Keep Editing" : {
       "localizations" : {
         "ro" : {
@@ -975,6 +1007,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Продолжить редактирование"
+          }
+        }
+      }
+    },
+    "Log In" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autentificați-vă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войти"
           }
         }
       }
@@ -1027,6 +1075,54 @@
         }
       }
     },
+    "Password" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parolă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль"
+          }
+        }
+      }
+    },
+    "Password (min 12 characters)" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parolă (min. 12 caractere)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль (мин. 12 символов)"
+          }
+        }
+      }
+    },
+    "Report road issues in your city." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semnalați problemele de pe drumurile orașului dvs."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщайте о проблемах на дорогах вашего города."
+          }
+        }
+      }
+    },
     "Reports here: %lld" : {
       "localizations" : {
         "ro" : {
@@ -1059,6 +1155,52 @@
         }
       }
     },
+    "settings.role.citizen" : {
+      "comment" : "A user's role in Settings",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Citizen"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cetățean"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Житель"
+          }
+        }
+      }
+    },
+    "settings.role.staff" : {
+      "comment" : "A user's role in Settings",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staff"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сотрудник"
+          }
+        }
+      }
+    },
     "Sign out of RoadFix?" : {
       "localizations" : {
         "ro" : {
@@ -1071,6 +1213,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выйти из RoadFix?"
+          }
+        }
+      }
+    },
+    "Staff invite code" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codul de invitație pentru personal"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Код приглашения для сотрудников"
           }
         }
       }
@@ -2051,23 +2209,6 @@
         }
       }
     },
-    "Password must be at least 6 characters." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ro" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Parola trebuie să aibă cel puțin 6 caractere."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Пароль должен содержать не менее 6 символов."
-          }
-        }
-      }
-    },
     "Password must be at least 12 characters." : {
       "localizations" : {
         "ro" : {
@@ -2864,23 +3005,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Похоже, адрес электронной почты указан неверно."
-          }
-        }
-      }
-    },
-    "The new password must be at least 6 characters." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ro" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Parola nouă trebuie să aibă cel puțin 6 caractere."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Новый пароль должен содержать не менее 6 символов."
           }
         }
       }

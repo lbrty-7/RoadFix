@@ -18,6 +18,14 @@ struct SettingsView: View {
         }
     }
 
+    // Own keys, because "Staff" is also the Staff Dashboard tab, which some
+    // languages word differently from one person's role.
+    private var roleText: String {
+        authViewModel.currentUser?.isStaff == true
+            ? String(localized: "settings.role.staff", defaultValue: "Staff", comment: "A user's role in Settings")
+            : String(localized: "settings.role.citizen", defaultValue: "Citizen", comment: "A user's role in Settings")
+    }
+
     private var appVersion: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
@@ -28,7 +36,7 @@ struct SettingsView: View {
         Form {
             Section("Account") {
                 LabeledContent("Email", value: authViewModel.currentUser?.email ?? "")
-                LabeledContent("Role", value: authViewModel.currentUser?.isStaff == true ? "Staff" : "Citizen")
+                LabeledContent("Role", value: roleText)
                 LabeledContent("Email Verified", value: authViewModel.isEmailVerified ? String(localized: "Yes") : String(localized: "No"))
                 NavigationLink("Change Password") {
                     ChangePasswordView()
