@@ -90,7 +90,7 @@ struct ChangePasswordView: View {
                 try await authViewModel.changePassword(currentPassword: currentPassword, newPassword: newPassword)
                 showSuccess = true
             } catch {
-                errorMessage = AuthViewModel.changePasswordErrorMessage(error)
+                errorMessage = AuthViewModel.accountErrorMessage(error)
             }
             isSaving = false
         }

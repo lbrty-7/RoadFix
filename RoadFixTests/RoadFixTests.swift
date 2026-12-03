@@ -334,16 +334,83 @@ struct AuthErrorMessageTests {
         let generic = String(localized: "Something went wrong, try again.")
         #expect(AuthViewModel.mapAuthError(NSError(domain: "RoadFix", code: 999_999)) == generic)
         #expect(AuthViewModel.mapAuthError(authError(.internalError)) == generic)
+        // An auth code this SDK doesn't know.
+        #expect(AuthViewModel.mapAuthError(NSError(domain: AuthErrorDomain, code: 1)) == generic)
     }
 
     @Test func changePasswordExplainsAWrongCurrentPassword() {
-        #expect(AuthViewModel.changePasswordErrorMessage(authError(.wrongPassword))
+        #expect(AuthViewModel.accountErrorMessage(authError(.wrongPassword))
             == String(localized: "Your current password is incorrect."))
-        #expect(AuthViewModel.changePasswordErrorMessage(authError(.userMismatch))
+        #expect(AuthViewModel.accountErrorMessage(authError(.userMismatch))
             == String(localized: "You're signed out. Sign in and try again."))
         // Anything else falls back to the sign-in messages.
-        #expect(AuthViewModel.changePasswordErrorMessage(authError(.networkError))
+        #expect(AuthViewModel.accountErrorMessage(authError(.networkError))
             == AuthViewModel.mapAuthError(authError(.networkError)))
+    }
+
+    @Test func aDisabledAccountHasItsOwnMessage() {
+        let message = AuthViewModel.mapAuthError(authError(.userDisabled))
+        #expect(message == String(localized: "This account has been turned off. To ask why, use the support contact on the RoadFix App Store page."))
+    }
+
+    @Test func firestoreErrorsAreNotReadAsAuthCodes() {
+        // Delete Account writes to Firestore after the password check; a lost
+        // connection there must not end up as "Something went wrong".
+        let offline = firestoreError(.unavailable)
+        #expect(AuthViewModel.accountErrorMessage(offline) == networkMessage)
+        #expect(AuthViewModel.mapAuthError(offline) == networkMessage)
+        #expect(AuthViewModel.accountErrorMessage(firestoreError(.permissionDenied))
+            == String(localized: "You don't have permission to do that."))
+    }
+
+    @Test func forgotPasswordDoesNotRevealUnknownAccounts() {
+        // nil: the screen says the email was sent, as for a real account.
+        #expect(AuthViewModel.passwordResetErrorMessage(authError(.userNotFound)) == nil)
+        #expect(AuthViewModel.passwordResetErrorMessage(authError(.invalidEmail))
+            == String(localized: "That email address doesn't look right."))
+        #expect(AuthViewModel.passwordResetErrorMessage(authError(.tooManyRequests))
+            == String(localized: "Too many attempts. Wait a few minutes and try again."))
+        #expect(AuthViewModel.passwordResetErrorMessage(authError(.networkError)) == networkMessage)
+    }
+
+    @Test func profileLoadSaysWhenTheConnectionIsTheProblem() {
+        let generic = String(localized: "Could not load your account profile.")
+        #expect(AuthViewModel.profileErrorMessage(nil) == generic)
+        #expect(AuthViewModel.profileErrorMessage(firestoreError(.permissionDenied)) == generic)
+        #expect(AuthViewModel.profileErrorMessage(firestoreError(.unavailable))
+            == String(localized: "Couldn't load your account because there's no connection. Check your connection and log in again."))
+    }
+}
+
+private let networkMessage = String(localized: "Network error. Check your connection and try again.")
+
+private func firestoreError(_ code: FirestoreErrorCode.Code) -> NSError {
+    NSError(domain: FirestoreErrorDomain, code: code.rawValue)
+}
+
+@Suite("Error messages by domain")
+struct ErrorMessageTests {
+    @Test func connectionProblemsGetTheNetworkMessage() {
+        #expect(ErrorMessage.describe(firestoreError(.unavailable), action: "test") == networkMessage)
+        #expect(ErrorMessage.describe(firestoreError(.deadlineExceeded), action: "test") == networkMessage)
+        #expect(ErrorMessage.describe(NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet), action: "test") == networkMessage)
+        #expect(ErrorMessage.describe(authError(.networkError), action: "test") == networkMessage)
+    }
+
+    @Test func permissionDeniedSaysSo() {
+        #expect(ErrorMessage.describe(firestoreError(.permissionDenied), action: "test")
+            == String(localized: "You don't have permission to do that."))
+    }
+
+    @Test func authErrorsUseTheSignInMessages() {
+        #expect(ErrorMessage.describe(authError(.tooManyRequests), action: "test")
+            == AuthViewModel.mapAuthError(authError(.tooManyRequests)))
+    }
+
+    @Test func anythingElseGetsTheGenericMessage() {
+        let generic = String(localized: "Something went wrong, try again.")
+        #expect(ErrorMessage.describe(firestoreError(.internal), action: "test") == generic)
+        #expect(ErrorMessage.describe(NSError(domain: "RoadFix", code: 1), action: "test") == generic)
     }
 }
 

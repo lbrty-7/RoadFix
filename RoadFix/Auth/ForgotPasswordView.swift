@@ -77,7 +77,11 @@ struct ForgotPasswordView: View {
                 try await authViewModel.sendPasswordReset(email: address)
                 sent = true
             } catch {
-                errorMessage = AuthViewModel.changePasswordErrorMessage(error)
+                if let message = AuthViewModel.passwordResetErrorMessage(error) {
+                    errorMessage = message
+                } else {
+                    sent = true
+                }
             }
             isSending = false
         }

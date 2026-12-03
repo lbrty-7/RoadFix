@@ -12,7 +12,10 @@ struct MyReportsView: View {
 
     var body: some View {
         Group {
-            if myReports.isEmpty {
+            if myReports.isEmpty && reportService.myReportsLoadError != nil {
+                // The banner says why the list is empty.
+                Color.clear
+            } else if myReports.isEmpty {
                 ContentUnavailableView(
                     "No Reports Yet",
                     systemImage: "tray",
@@ -27,6 +30,12 @@ struct MyReportsView: View {
                     }
                     .tint(.primary)
                 }
+            }
+        }
+        .safeAreaInset(edge: .top) {
+            if let error = reportService.myReportsLoadError {
+                LoadErrorBanner(message: error, retry: reportService.retryListening)
+                    .padding(.horizontal)
             }
         }
         .sheet(item: $selectedReport) { report in

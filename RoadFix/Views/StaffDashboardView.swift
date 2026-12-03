@@ -73,10 +73,19 @@ struct StaffDashboardView: View {
         .overlay {
             if shownReports.isEmpty {
                 if reportService.reports.isEmpty {
-                    ContentUnavailableView("No Reports Yet", systemImage: "tray")
+                    // With a load error, the banner explains the empty list.
+                    if reportService.reportsLoadError == nil {
+                        ContentUnavailableView("No Reports Yet", systemImage: "tray")
+                    }
                 } else {
                     ContentUnavailableView.search
                 }
+            }
+        }
+        .safeAreaInset(edge: .top) {
+            if let error = reportService.reportsLoadError {
+                LoadErrorBanner(message: error, retry: reportService.retryListening)
+                    .padding(.horizontal)
             }
         }
         .searchable(text: $searchText, prompt: "Search description or address")

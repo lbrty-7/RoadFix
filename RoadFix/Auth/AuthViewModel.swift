@@ -62,6 +62,7 @@ final class AuthViewModel: ObservableObject {
             let data = snapshot?.data()
             let email = data?["email"] as? String
             let role = data?["role"] as? String
+            let message = Self.profileErrorMessage(error)
             Task { @MainActor in
                 guard let self else { return }
                 defer { self.isLoading = false }
@@ -73,7 +74,7 @@ final class AuthViewModel: ObservableObject {
                     } else if !self.isCreatingAccount {
                         CrashReporting.record(message: "User profile missing or incomplete", action: "load profile")
                     }
-                    self.errorMessage = String(localized: "Could not load your account profile.")
+                    self.errorMessage = message
                     self.currentUser = nil
                     if !self.isCreatingAccount { self.isSubmitting = false }
                     return
@@ -219,12 +220,13 @@ final class AuthViewModel: ObservableObject {
 
     // After the user taps the link in the email, reload the account and
     // fetch a fresh ID token: the rules read email_verified from the token,
-    // and the cached one still says false.
-    func refreshEmailVerification() async {
+    // and the cached one still says false. Throws so that a failed check
+    // (no connection) isn't shown as "not confirmed yet".
+    func refreshEmailVerification() async throws {
         guard let user = Auth.auth().currentUser else { return }
-        try? await user.reload()
+        try await user.reload()
         if user.isEmailVerified {
-            _ = try? await user.getIDTokenResult(forcingRefresh: true)
+            _ = try await user.getIDTokenResult(forcingRefresh: true)
         }
         isEmailVerified = user.isEmailVerified
     }
@@ -283,8 +285,14 @@ final class AuthViewModel: ObservableObject {
         }
     }
 
-    nonisolated static func changePasswordErrorMessage(_ error: Error) -> String {
-        switch AuthErrorCode(rawValue: (error as NSError).code) {
+    // For Change Password and Delete Account. Deleting the account also
+    // writes to Firestore, whose errors go to the shared mapper.
+    nonisolated static func accountErrorMessage(_ error: Error) -> String {
+        let nsError = error as NSError
+        guard nsError.domain == AuthErrorDomain else {
+            return ErrorMessage.describe(error, action: "account")
+        }
+        switch AuthErrorCode(rawValue: nsError.code) {
         case .wrongPassword, .invalidCredential:
             return String(localized: "Your current password is incorrect.")
         case .userNotFound, .userMismatch:
@@ -296,12 +304,36 @@ final class AuthViewModel: ObservableObject {
         }
     }
 
+    // For Forgot Password. nil means "show that the email was sent": an
+    // unknown address gets the same answer as a known one, so the screen
+    // can't be used to find out which emails have accounts.
+    nonisolated static func passwordResetErrorMessage(_ error: Error) -> String? {
+        let nsError = error as NSError
+        if nsError.domain == AuthErrorDomain, AuthErrorCode(rawValue: nsError.code) == .userNotFound {
+            return nil
+        }
+        return mapAuthError(error)
+    }
+
+    // Shown on the login screen when the profile can't be loaded at launch.
+    // error is nil when the profile is missing or incomplete.
+    nonisolated static func profileErrorMessage(_ error: Error?) -> String {
+        if let error, CrashReporting.isConnectionProblem(error) {
+            return String(localized: "Couldn't load your account because there's no connection. Check your connection and log in again.")
+        }
+        return String(localized: "Could not load your account profile.")
+    }
+
     // Static and nonisolated so it can run inside Firebase's Sendable callbacks.
     // Wrong passwords, taken emails and the like are the user's input, not
     // bugs; only errors that fall through to the generic message go to Sentry.
     // Internal (not private) so unit tests can check the messages.
     nonisolated static func mapAuthError(_ error: Error) -> String {
         let nsError = error as NSError
+        guard nsError.domain == AuthErrorDomain else {
+            // A Firestore or network error, e.g. from loading the profile.
+            return ErrorMessage.describe(error, action: "account")
+        }
         guard let code = AuthErrorCode(rawValue: nsError.code) else {
             CrashReporting.record(error, action: "account")
             return String(localized: "Something went wrong, try again.")
@@ -322,6 +354,9 @@ final class AuthViewModel: ObservableObject {
             return String(localized: "Too many attempts. Wait a few minutes and try again.")
         case .networkError:
             return String(localized: "Network error. Check your connection and try again.")
+        case .userDisabled:
+            // Done on purpose by the team (Firebase console), not a bug.
+            return String(localized: "This account has been turned off. To ask why, use the support contact on the RoadFix App Store page.")
         default:
             CrashReporting.record(error, action: "account")
             return String(localized: "Something went wrong, try again.")
