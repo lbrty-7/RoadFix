@@ -113,8 +113,9 @@ service cloud.firestore {
       // (The hasOnly() list above already excludes staffNote and
       // statusHistory; the check is kept so the intent stays obvious.)
 
-      // Staff can change status, statusHistory and staffNote, as long as the
-      // status is a known one and the note isn't oversized.
+      // Staff can change only status, statusHistory and staffNote, as long as
+      // the status is a known one and the note isn't oversized. They can't
+      // rewrite what a citizen reported, change its owner or fake upvotes.
       // The reporter may only fix the category and description of their own
       // report, and only while it's still "reported" (EditReportView).
       // Anyone signed in may toggle their own upvote.
@@ -122,6 +123,7 @@ service cloud.firestore {
                      (
                        (
                          userRole() == "staff" &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusHistory', 'staffNote']) &&
                          request.resource.data.status in ['reported', 'inProgress', 'resolved'] &&
                          (!('staffNote' in request.resource.data) || isShortText(request.resource.data.staffNote, 1000))
                        ) ||
