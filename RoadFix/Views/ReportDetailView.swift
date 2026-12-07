@@ -21,7 +21,7 @@ struct ReportDetailView: View {
     // Reporters can change their mind only until staff pick the report up.
     private var canEdit: Bool {
         guard let report else { return false }
-        return report.reporterId == authViewModel.currentUser?.id && report.status == .reported
+        return report.isFiled(by: authViewModel.currentUser?.id) && report.status == .reported
     }
 
     var body: some View {
@@ -72,8 +72,7 @@ struct ReportDetailView: View {
     }
 
     private func details(for report: Report) -> some View {
-        let upvoted = report.isUpvoted(by: authViewModel.currentUser?.id)
-        return ScrollView {
+        ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if report.hasPhoto {
                     ReportPhotoView(reportID: report.id, reportService: reportService)
@@ -99,15 +98,7 @@ struct ReportDetailView: View {
                 Text(report.description)
                     .font(.body)
 
-                Button {
-                    reportService.toggleUpvote(report)
-                } label: {
-                    Label(
-                        upvoted ? "Upvoted (\(report.upvoteCount))" : "Upvote (\(report.upvoteCount))",
-                        systemImage: upvoted ? "hand.thumbsup.fill" : "hand.thumbsup"
-                    )
-                }
-                .buttonStyle(.borderedProminent)
+                upvotes(for: report)
 
                 if isStaff {
                     StaffNoteEditor(report: report, reportService: reportService)
@@ -125,6 +116,29 @@ struct ReportDetailView: View {
                 StatusTimeline(report: report)
             }
             .padding()
+        }
+    }
+
+    // Reporters see only the count on their own report: upvoting it would
+    // inflate the numbers staff prioritise by. firestore.rules refuses it too.
+    @ViewBuilder
+    private func upvotes(for report: Report) -> some View {
+        let uid = authViewModel.currentUser?.id
+        let upvoted = report.isUpvoted(by: uid)
+        if report.isFiled(by: uid) {
+            Label("\(report.upvoteCount)", systemImage: "hand.thumbsup.fill")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        } else {
+            Button {
+                reportService.toggleUpvote(report)
+            } label: {
+                Label(
+                    upvoted ? "Upvoted (\(report.upvoteCount))" : "Upvote (\(report.upvoteCount))",
+                    systemImage: upvoted ? "hand.thumbsup.fill" : "hand.thumbsup"
+                )
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 }

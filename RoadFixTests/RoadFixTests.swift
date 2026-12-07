@@ -204,6 +204,17 @@ struct ReportClusterTests {
     }
 }
 
+@Suite("Report owner")
+struct ReportOwnerTests {
+    // Decides whether Report Detail shows the Upvote button (#23).
+    @Test func onlyTheReporterOwnsTheReport() {
+        let report = makeReport() // filed by "reporter"
+        #expect(report.isFiled(by: "reporter"))
+        #expect(!report.isFiled(by: "someone else"))
+        #expect(!report.isFiled(by: nil))
+    }
+}
+
 @Suite("Duplicate detection")
 struct DuplicateDetectionTests {
     @Test func findsNearbyOpenReportOfSameCategory() {
