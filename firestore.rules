@@ -140,14 +140,23 @@ service cloud.firestore {
                      (userRole() == "staff" || resource.data.reporterId == request.auth.uid);
     }
 
+    // True only in the batch that creates the report: exists() sees the
+    // database before the batch, getAfter() sees it after. So a photo can't be
+    // added later to a report that was filed without one.
+    function isFiledWithPhotoNow(reportId) {
+      let report = getAfter(/databases/$(database)/documents/reports/$(reportId)).data;
+      return !exists(/databases/$(database)/documents/reports/$(reportId))
+          && report.reporterId == request.auth.uid
+          && report.hasPhoto == true;
+    }
+
     // One photo per report, written by ReportService.swift in the same
-    // batch as the report. getAfter() sees that batched report, so only the
-    // report's own reporter can attach its photo. Anyone signed in (citizen
+    // batch as the report, by the report's own reporter. Anyone signed in (citizen
     // or staff) can view it. Size limit matches maxPhotoBytes in the app.
     match /reportPhotos/{reportId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
-                    && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.reporterId == request.auth.uid
+                    && isFiledWithPhotoNow(reportId)
                     && request.resource.data.keys().hasOnly(['data'])
                     && request.resource.data.data is bytes
                     && request.resource.data.data.size() < 900 * 1024;
@@ -165,7 +174,7 @@ service cloud.firestore {
     match /reportThumbnails/{reportId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
-                    && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.reporterId == request.auth.uid
+                    && isFiledWithPhotoNow(reportId)
                     && request.resource.data.keys().hasOnly(['data'])
                     && request.resource.data.data is bytes
                     && request.resource.data.data.size() < 50 * 1024;
