@@ -319,6 +319,7 @@ struct ReportPhotoView: View {
             } else if failed {
                 Image(systemName: "photo.badge.exclamationmark")
                     .foregroundStyle(.secondary)
+                    .accessibilityLabel("The photo couldn't be loaded.")
             } else {
                 ProgressView()
             }

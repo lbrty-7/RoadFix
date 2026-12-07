@@ -58,8 +58,8 @@ struct AuthBackground: View {
 }
 
 struct AuthHeader: View {
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
 
     var body: some View {
         VStack(spacing: 10) {
@@ -108,7 +108,7 @@ struct AuthCardDivider: View {
 /// for passwords. `contentType` lets iCloud Passwords autofill the field.
 struct AuthField: View {
     let systemImage: String
-    let placeholder: String
+    let placeholder: LocalizedStringKey
     @Binding var text: String
     var isSecure = false
     var contentType: UITextContentType?
@@ -172,7 +172,7 @@ struct AuthErrorText: View {
 
 /// Full-width filled button that shows a spinner while a request is running.
 struct AuthPrimaryButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let isLoading: Bool
     let isEnabled: Bool
     let action: () -> Void

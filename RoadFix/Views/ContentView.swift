@@ -20,11 +20,18 @@ struct ContentView: View {
                     // so hide it and float the title and account button on the map instead.
                     .toolbarVisibility(.hidden, for: .navigationBar)
                     .overlay(alignment: .top) {
-                        HStack {
-                            Text("RoadFix")
-                                .font(.title.bold())
-                            Spacer()
-                            accountMenu
+                        VStack(spacing: 8) {
+                            HStack {
+                                Text("RoadFix")
+                                    .font(.title.bold())
+                                Spacer()
+                                accountMenu
+                            }
+                            // An empty map would otherwise look like there
+                            // are no reports.
+                            if let error = reportService.reportsLoadError {
+                                LoadErrorBanner(message: error, retry: reportService.retryListening)
+                            }
                         }
                         .padding(.horizontal, 20)
                         .padding(.top, 4)
