@@ -115,7 +115,7 @@ class ReportService: ObservableObject {
             guard let self else { return }
             guard let documents = snapshot?.documents else {
                 if let error {
-                    print("Reports listener error: \(error.localizedDescription)")
+                    Log.reports.error("Reports listener stopped: \(error.localizedDescription, privacy: .public)")
                     self.reportsLoadError = ErrorMessage.describe(error, action: "listen to reports")
                     self.listener?.remove()
                     self.listener = nil
@@ -141,7 +141,7 @@ class ReportService: ObservableObject {
             guard let self else { return }
             guard let documents = snapshot?.documents else {
                 if let error {
-                    print("My reports listener error: \(error.localizedDescription)")
+                    Log.reports.error("My reports listener stopped: \(error.localizedDescription, privacy: .public)")
                     self.myReportsLoadError = ErrorMessage.describe(error, action: "listen to my reports")
                     self.myReportsListener?.remove()
                     self.myReportsListener = nil
@@ -302,7 +302,7 @@ class ReportService: ObservableObject {
     }
 
     private static func submitErrorMessage(for error: Error) -> String {
-        print("Submit report error: \(error.localizedDescription)")
+        Log.reports.error("Submit report failed: \(error.localizedDescription, privacy: .public)")
         let code = FirestoreErrorCode.Code(rawValue: (error as NSError).code)
         // A refusal here is expected (unverified email or the one-per-minute
         // limit), so only other failures are worth a Sentry report.
@@ -472,7 +472,7 @@ class ReportService: ObservableObject {
     private func failureHandler(_ message: String, action: String = #function) -> (Error?) -> Void {
         { [weak self] error in
             guard let error else { return }
-            print("\(message) \(error.localizedDescription)")
+            Log.reports.error("\(message, privacy: .public) \(error.localizedDescription, privacy: .public)")
             CrashReporting.record(error, action: action)
             let code = FirestoreErrorCode.Code(rawValue: (error as NSError).code)
             let reason = switch code {

@@ -35,7 +35,7 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        print("Location error: \(error.localizedDescription)")
+        Log.location.error("Failed to get location: \(error.localizedDescription, privacy: .public)")
         // Location turned off has its own message, from authorizationStatus.
         if (error as? CLError)?.code != .denied {
             failedToLocate = true
