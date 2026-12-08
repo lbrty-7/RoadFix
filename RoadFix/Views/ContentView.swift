@@ -77,6 +77,7 @@ struct ContentView: View {
         }
         .reportActionErrorAlert(reportService)
         .onAppear {
+            CrashReporting.addBreadcrumb("Opened main screen", category: "navigation")
             reportService.startListening()
         }
         .onDisappear {

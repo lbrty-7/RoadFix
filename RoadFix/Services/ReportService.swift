@@ -210,6 +210,7 @@ class ReportService: ObservableObject {
         address: String?,
         completion: @escaping (SubmitOutcome) -> Void
     ) {
+        CrashReporting.addBreadcrumb("Submitting report (category: \(category.rawValue))", category: "reports")
         guard let uid = Auth.auth().currentUser?.uid else {
             completion(.failed(String(localized: "You're signed out. Sign in and try again.")))
             return

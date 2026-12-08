@@ -261,6 +261,7 @@ struct NewReportView: View {
                 }
             }
             .onAppear {
+                CrashReporting.addBreadcrumb("Opened new report screen", category: "navigation")
                 locationManager.requestLocation()
             }
             .onChange(of: currentLocationKey) {

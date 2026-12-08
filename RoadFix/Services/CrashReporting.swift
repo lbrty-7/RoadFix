@@ -26,15 +26,21 @@ nonisolated enum CrashReporting {
         SentrySDK.start { options in
             options.dsn = dsn
             options.environment = AppEnvironment.current.sentryEnvironment
-            // Privacy: no emails, IP addresses, screenshots or view
-            // hierarchies leave the device (see the Privacy Policy).
+            let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+            let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "0"
+            options.releaseName = "md.roadfix.RoadFix@\(version)+\(build)"
             options.sendDefaultPii = false
             options.attachScreenshot = false
             options.attachViewHierarchy = false
-            // Errors and crashes only; performance tracing is off for now.
             options.enableAutoPerformanceTracing = false
             options.enableAppHangTracking = true
         }
+    }
+
+    static func addBreadcrumb(_ message: String, category: String) {
+        let crumb = Breadcrumb(level: .info, category: category)
+        crumb.message = message
+        SentrySDK.addBreadcrumb(crumb)
     }
 
     /// Reports an unexpected error with a short, data-free description of

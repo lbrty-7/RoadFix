@@ -93,6 +93,7 @@ final class AuthViewModel: ObservableObject {
     }
 
     func signIn(email: String, password: String) {
+        CrashReporting.addBreadcrumb("Sign-in started", category: "auth")
         errorMessage = nil
         isSubmitting = true
         Auth.auth().signIn(withEmail: PasswordPolicy.normalizedEmail(email), password: password) { [weak self] _, error in
@@ -106,6 +107,7 @@ final class AuthViewModel: ObservableObject {
     }
 
     func signUp(email: String, password: String, staffCode: String?) {
+        CrashReporting.addBreadcrumb("Sign-up started", category: "auth")
         let email = PasswordPolicy.normalizedEmail(email)
         errorMessage = nil
         isSubmitting = true
@@ -194,6 +196,7 @@ final class AuthViewModel: ObservableObject {
     }
 
     func signOut() {
+        CrashReporting.addBreadcrumb("Sign-out", category: "auth")
         do {
             try Auth.auth().signOut()
             currentUser = nil
