@@ -137,6 +137,7 @@ struct SignUpView: View {
 
             Spacer(minLength: 0)
         }
+        .onAppear { authViewModel.errorMessage = nil }
         .navigationBarTitleDisplayMode(.inline)
         // Each screen shows only its own errors (#19).
         .onAppear { authViewModel.clearError() }
