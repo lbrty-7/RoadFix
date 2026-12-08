@@ -138,6 +138,12 @@ struct SignUpView: View {
             Spacer(minLength: 0)
         }
         .navigationBarTitleDisplayMode(.inline)
+        // Each screen shows only its own errors (#19).
+        .onAppear { authViewModel.clearError() }
+        .onChange(of: email) { authViewModel.clearError() }
+        .onChange(of: password) { authViewModel.clearError() }
+        .onChange(of: confirmPassword) { authViewModel.clearError() }
+        .onChange(of: staffCode) { authViewModel.clearError() }
         .sheet(item: $legalDocument) { document in
             NavigationStack {
                 LegalDocumentView(document: document)

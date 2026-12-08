@@ -84,6 +84,11 @@ struct LoginView: View {
             .sheet(isPresented: $showForgotPassword) {
                 ForgotPasswordView(email: email)
             }
+            // Each screen shows only its own errors (#19).
+            .onChange(of: showSignUp) { authViewModel.clearError() }
+            .onChange(of: showForgotPassword) { authViewModel.clearError() }
+            .onChange(of: email) { authViewModel.clearError() }
+            .onChange(of: password) { authViewModel.clearError() }
         }
     }
 

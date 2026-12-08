@@ -178,6 +178,15 @@ final class AuthViewModel: ObservableObject {
         }
     }
 
+    // Login and Create Account share errorMessage, so each screen clears it
+    // when the user moves between screens or starts typing. That way a failed
+    // login doesn't show up on Create Account (#19). Left alone while a
+    // request is running, so its answer isn't wiped.
+    func clearError() {
+        guard !isSubmitting else { return }
+        errorMessage = nil
+    }
+
     private func finishSubmitting() {
         isSubmitting = false
         isCreatingAccount = false
