@@ -11,9 +11,14 @@ import FirebaseCore
 @main
 struct RoadFixApp: App {
     init() {
-        // First, so a crash while Firebase starts is still reported.
         CrashReporting.start()
-        FirebaseApp.configure()
+        let plist = AppEnvironment.current.firebasePlist
+        if let path = Bundle.main.path(forResource: plist, ofType: "plist"),
+           let options = FirebaseOptions(contentsOfFile: path) {
+            FirebaseApp.configure(options: options)
+        } else {
+            FirebaseApp.configure()
+        }
     }
 
     var body: some Scene {

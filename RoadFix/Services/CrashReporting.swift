@@ -18,20 +18,14 @@ import Sentry
 /// nonisolated because Firebase calls back on background threads, and the
 /// Sentry SDK is safe to use from any thread.
 nonisolated enum CrashReporting {
-    private static let configFile = "Sentry-Info"
     private static let dsnKey = "SENTRY_DSN"
 
     static func start() {
-        // Unit tests launch the app too; keep their runs out of Sentry.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
               let dsn = configuredDSN() else { return }
         SentrySDK.start { options in
             options.dsn = dsn
-            #if DEBUG
-            options.environment = "debug"
-            #else
-            options.environment = "production"
-            #endif
+            options.environment = AppEnvironment.current.sentryEnvironment
             // Privacy: no emails, IP addresses, screenshots or view
             // hierarchies leave the device (see the Privacy Policy).
             options.sendDefaultPii = false
@@ -88,7 +82,7 @@ nonisolated enum CrashReporting {
     }
 
     private static func configuredDSN() -> String? {
-        guard let url = Bundle.main.url(forResource: configFile, withExtension: "plist"),
+        guard let url = Bundle.main.url(forResource: AppEnvironment.current.sentryPlist, withExtension: "plist"),
               let values = NSDictionary(contentsOf: url),
               let dsn = values[dsnKey] as? String,
               !dsn.isEmpty else {

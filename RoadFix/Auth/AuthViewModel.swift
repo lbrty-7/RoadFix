@@ -33,7 +33,13 @@ final class AuthViewModel: ObservableObject {
         // FirebaseApp.configure() runs. Calling configure() before any
         // Firebase API is required, or Auth.auth() below crashes.
         if FirebaseApp.app() == nil {
-            FirebaseApp.configure()
+            let plist = AppEnvironment.current.firebasePlist
+            if let path = Bundle.main.path(forResource: plist, ofType: "plist"),
+               let options = FirebaseOptions(contentsOfFile: path) {
+                FirebaseApp.configure(options: options)
+            } else {
+                FirebaseApp.configure()
+            }
         }
         // Firebase callbacks are Sendable closures, so each one hops back to
         // the main actor before touching this view model's state.

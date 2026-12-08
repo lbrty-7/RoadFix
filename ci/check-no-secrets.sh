@@ -5,8 +5,10 @@
 set -euo pipefail
 
 forbidden=(
-  "RoadFix/GoogleService-Info.plist"   # Firebase config
-  "RoadFix/Sentry-Info.plist"          # Sentry DSN
+  "RoadFix/GoogleService-Info.plist"         # Firebase config (production)
+  "RoadFix/GoogleService-Info-Debug.plist"   # Firebase config (debug)
+  "RoadFix/Sentry-Info.plist"                # Sentry DSN (production)
+  "RoadFix/Sentry-Info-Debug.plist"          # Sentry DSN (debug)
 )
 
 found=0
