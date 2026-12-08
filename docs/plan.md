@@ -15,7 +15,7 @@ RoadFix is an iPhone app for reporting road problems in the city: potholes, brok
 | Sign up | With email and password | With email, password and the staff invite code |
 | See reports on the map | Yes | Yes |
 | File a report | Yes, once the email is verified, at most one per minute | Yes, same rules |
-| Upvote a report | Once per report | Once per report |
+| Upvote a report | Once per report, not their own | Once per report, not their own |
 | Edit or withdraw a report | Only their own, while it's still "Reported" | — |
 | Change a report's status | No | Yes: Reported → In Progress → Resolved |
 | Write a public note on a report | No | Yes |
@@ -126,7 +126,7 @@ Photos are kept apart from reports so the live map doesn't download every photo;
 - Only signed-in users can read anything. Users can read only their own profile.
 - A new report must come from a verified email, have valid fields, start as "Reported" with no upvotes, and be at least a minute after the user's previous report.
 - Lists of reports are capped at 500 per request, so the whole collection can't be downloaded at once. Users can always list all of their own reports.
-- A citizen can change only their own report, only its category and description, and only while it's "Reported". Anyone can add or remove only their own upvote.
+- A citizen can change only their own report, only its category and description, and only while it's "Reported". Anyone can add or remove only their own upvote, and not on their own report.
 - Only staff can change status and notes, or delete other people's reports.
 - The staff code can't be read by any client.
 

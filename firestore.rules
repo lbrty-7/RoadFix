@@ -79,10 +79,13 @@ service cloud.firestore {
 
       // The only change a non-owner may make: adding or removing their own
       // uid in upvoterIds, so each user can upvote a report at most once.
+      // Reporters can't upvote their own report, which would inflate the
+      // counts staff use to prioritise.
       function isOwnUpvoteChange() {
         let before = resource.data.get('upvoterIds', []).toSet();
         let after = request.resource.data.get('upvoterIds', []).toSet();
-        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoterIds'])
+        return resource.data.reporterId != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvoterIds'])
             && after.difference(before).union(before.difference(after)).hasOnly([request.auth.uid]);
       }
 
@@ -118,7 +121,7 @@ service cloud.firestore {
       // rewrite what a citizen reported, change its owner or fake upvotes.
       // The reporter may only fix the category and description of their own
       // report, and only while it's still "reported" (EditReportView).
-      // Anyone signed in may toggle their own upvote.
+      // Anyone else signed in may toggle their own upvote.
       allow update: if isSignedIn() &&
                      (
                        (

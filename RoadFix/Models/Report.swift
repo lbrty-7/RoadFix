@@ -67,6 +67,10 @@ struct Report: Identifiable, Equatable {
 
     var isOpen: Bool { status != .resolved }
 
+    func isFiled(by uid: String?) -> Bool {
+        reporterId == uid
+    }
+
     func isUpvoted(by uid: String?) -> Bool {
         guard let uid else { return false }
         return upvoterIds.contains(uid)
