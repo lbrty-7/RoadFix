@@ -130,18 +130,16 @@ final class AuthViewModel: ObservableObject {
         }
     }
 
-    // The staff code is checked by the Firestore rules, not here: the client
-    // can't read config/staffInviteCode. With a code we ask for a staff
-    // profile; if the rules reject it (wrong code), we retry as a citizen,
-    // so a wrong code still gives a working citizen account.
+    // The staff code is checked by the Firestore rules, not here: the
+    // client can't read config/staffInviteCode. If the rules reject the
+    // code the sign-up fails with an error instead of silently falling
+    // back to a citizen account.
     private func createUserProfile(uid: String, email: String, staffCode: String?, createdUser: User) {
         let role = staffCode == nil ? AppUser.citizenRole : AppUser.staffRole
         var data: [String: Any] = [
             "email": email,
             "role": role,
             "createdAt": FieldValue.serverTimestamp(),
-            // Sign-up can't finish without ticking the terms and age boxes,
-            // so this records when that consent was given.
             "termsAcceptedAt": FieldValue.serverTimestamp()
         ]
         if let staffCode {
@@ -149,21 +147,18 @@ final class AuthViewModel: ObservableObject {
         }
         db.collection("users").document(uid).setData(data) { [weak self] error in
             let failed = error != nil
-            // A refused staff code is expected and retried as a citizen.
-            if let error, !(staffCode != nil && (error as NSError).code == FirestoreErrorCode.Code.permissionDenied.rawValue) {
+            if let error {
                 CrashReporting.record(error, action: "create profile")
             }
             let rejectedByRules = (error as NSError?)?.code == FirestoreErrorCode.Code.permissionDenied.rawValue
             Task { @MainActor in
                 guard let self else { return }
-                if failed && staffCode != nil && rejectedByRules {
-                    self.createUserProfile(uid: uid, email: email, staffCode: nil, createdUser: createdUser)
-                    return
-                }
                 if failed {
-                    // This is a Firestore error, not an Auth error — mapAuthError
-                    // only understands AuthErrorCode, so don't route it there.
-                    self.errorMessage = String(localized: "Could not finish creating your account. Try again.")
+                    if staffCode != nil && rejectedByRules {
+                        self.errorMessage = String(localized: "That staff invite code is incorrect. Check the code or sign up without it.")
+                    } else {
+                        self.errorMessage = String(localized: "Could not finish creating your account. Try again.")
+                    }
                     createdUser.delete(completion: nil)
                     try? Auth.auth().signOut()
                     self.finishSubmitting()
