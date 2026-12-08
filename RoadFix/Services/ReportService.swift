@@ -253,11 +253,12 @@ class ReportService: ObservableObject {
         // reports listener doesn't download every image, and a small copy in
         // reportThumbnails/{reportId} for the dashboard list. A batch writes
         // all or none, and lets firestore.rules check the photo's report owner.
-        // lastReportAt on the user's profile is how firestore.rules limits
-        // each account to one report per minute.
+        // lastReportAt in rateLimits/{uid} is how firestore.rules limits each
+        // account to one report per minute; it lives outside the user profile
+        // so deleting and recreating a profile cannot reset the cooldown.
         let batch = db.batch()
         batch.setData(data, forDocument: document)
-        batch.updateData(["lastReportAt": FieldValue.serverTimestamp()], forDocument: db.collection("users").document(uid))
+        batch.setData(["lastReportAt": FieldValue.serverTimestamp()], forDocument: db.collection("rateLimits").document(uid), merge: true)
         if let photoData {
             batch.setData(["data": photoData], forDocument: photosCollection.document(document.documentID))
         }

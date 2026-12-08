@@ -32,18 +32,28 @@ service cloud.firestore {
                   && data.get('staffCode', '') == get(/databases/$(database)/documents/config/staffInviteCode).data.code));
     }
 
-    // Each user can read/create their own profile doc. The only later change
-    // is lastReportAt, stamped with the server time in the same batch as each
-    // new report (see the one-per-minute limit below), so nobody can change
-    // their own role. They can delete it as part of deleting their account
-    // (DeleteAccountView).
+    // Each user can read/create their own profile doc. No client-side
+    // updates are allowed — the profile is immutable after creation
+    // (lastReportAt moved to rateLimits). They can delete it as part of
+    // deleting their account (DeleteAccountView).
     match /users/{userId} {
       allow read: if isSignedIn() && request.auth.uid == userId;
       allow create: if isSignedIn() && request.auth.uid == userId && isValidNewProfile();
+      allow update: if false;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Stores the one-per-minute rate limit separately from the user
+    // profile so deleting and recreating a profile cannot reset it.
+    match /rateLimits/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(['lastReportAt'])
+                    && request.resource.data.lastReportAt == request.time;
       allow update: if isSignedIn() && request.auth.uid == userId
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastReportAt'])
                     && request.resource.data.lastReportAt == request.time;
-      allow delete: if isSignedIn() && request.auth.uid == userId;
+      allow delete: if false;
     }
 
     // Never readable or writable from a client — the staff code is only
@@ -62,14 +72,15 @@ service cloud.firestore {
       allow list: if isSignedIn()
                   && (request.query.limit <= 500 || resource.data.reporterId == request.auth.uid);
 
-      // At most one new report per account per minute. lastReportAt is the
-      // time of the user's previous report; the batch must stamp it again.
+      // At most one new report per account per minute. The timestamp lives
+      // in rateLimits/{uid} (not in the user profile) so deleting and
+      // recreating a profile cannot reset the cooldown.
       function isNotTooSoon() {
-        let before = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-        let after = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-        return after.get('lastReportAt', null) == request.time
-            && (before.get('lastReportAt', null) == null
-                || request.time > before.lastReportAt + duration.value(1, 'm'));
+        let rateLimitPath = /databases/$(database)/documents/rateLimits/$(request.auth.uid);
+        let afterData = getAfter(rateLimitPath).data;
+        return afterData.lastReportAt == request.time
+            && (!exists(rateLimitPath)
+                || request.time > get(rateLimitPath).data.lastReportAt + duration.value(1, 'm'));
       }
 
       function isValidReport(data) {
