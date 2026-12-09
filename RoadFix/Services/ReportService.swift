@@ -220,19 +220,20 @@ class ReportService: ObservableObject {
             completion(.failed(reason))
             return
         }
-        let photoData = image.flatMap(Self.compressedJPEG)
+        let photoData = image.flatMap { Self.compressedJPEG($0) }
         // Better to say so than to file the report without the photo.
         if image != nil && photoData == nil {
             completion(.failed(String(localized: "This photo is too large to send. Choose another photo or remove it.")))
             return
         }
+        let thumbnailData = image.flatMap { Self.thumbnailJPEG($0) }
         let document = reportsCollection.document()
         var data = Self.reportData(category: category, description: description, coordinate: coordinate, reporterId: uid)
         data["hasPhoto"] = photoData != nil
         if let address {
             data["address"] = address
         }
-        let batch = reportBatch(data, for: document, reporterId: uid, photoData: photoData, thumbnailData: image.flatMap(Self.thumbnailJPEG))
+        let batch = reportBatch(data, for: document, reporterId: uid, photoData: photoData, thumbnailData: thumbnailData)
         commit(batch, completion: completion)
     }
 
