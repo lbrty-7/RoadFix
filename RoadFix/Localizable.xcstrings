@@ -1281,6 +1281,22 @@
         }
       }
     },
+    "That staff invite code is incorrect. Check the code or sign up without it." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codul de invitație pentru personal este incorect. Verificați codul sau înregistrați-vă fără el."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неверный код приглашения для сотрудников. Проверьте код или зарегистрируйтесь без него."
+          }
+        }
+      }
+    },
     "The photo couldn't be loaded." : {
       "localizations" : {
         "ro" : {
