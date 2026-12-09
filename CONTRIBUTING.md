@@ -19,7 +19,7 @@
 | `test/` | Adding or updating tests |
 | `ci/` | CI/CD pipeline changes |
 
-Examples: `fix/login-error-on-signup`, `feature/dark-mode`, `ci/dsym-upload`.
+Examples: `fix/login-error-on-signup`, `feature/dark-mode`, `ci/release-workflow`.
 
 ## Commits
 

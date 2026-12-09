@@ -43,88 +43,13 @@ struct SignUpView: View {
 
             AuthHeader(title: "Create Account", subtitle: "Join RoadFix to report issues around your city.")
 
-            AuthCard {
-                AuthField(
-                    systemImage: "envelope",
-                    placeholder: "Email",
-                    text: $email,
-                    contentType: .username,
-                    keyboard: .emailAddress,
-                    focus: $focus,
-                    field: .email
-                )
-                .submitLabel(.next)
-                .onSubmit { focus = .password }
+            credentialsCard
 
-                AuthCardDivider()
+            staffSection
 
-                AuthField(
-                    systemImage: "lock",
-                    placeholder: "Password (min 12 characters)",
-                    text: $password,
-                    isSecure: true,
-                    contentType: .newPassword,
-                    focus: $focus,
-                    field: .password
-                )
-                .submitLabel(.next)
-                .onSubmit { focus = .confirmPassword }
+            passwordHintText
 
-                AuthCardDivider()
-
-                AuthField(
-                    systemImage: "lock.rotation",
-                    placeholder: "Confirm Password",
-                    text: $confirmPassword,
-                    isSecure: true,
-                    contentType: .newPassword,
-                    focus: $focus,
-                    field: .confirmPassword
-                )
-                .submitLabel(isStaff ? .next : .go)
-                .onSubmit {
-                    if isStaff { focus = .staffCode } else { submit() }
-                }
-            }
-
-            DisclosureGroup("I'm staff", isExpanded: $isStaff) {
-                AuthCard {
-                    AuthField(
-                        systemImage: "key",
-                        placeholder: "Staff invite code",
-                        text: $staffCode,
-                        focus: $focus,
-                        field: .staffCode
-                    )
-                    .submitLabel(.go)
-                    .onSubmit(submit)
-                }
-                .padding(.top, 8)
-            }
-            .tint(.primary)
-            .padding(.horizontal, 4)
-
-            if let passwordHint {
-                Text(passwordHint)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 4)
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                Toggle("I'm 16 or older", isOn: $isOldEnough)
-                Toggle(isOn: $acceptsTerms) {
-                    Text("I agree to the Terms of Use and the Privacy Policy")
-                }
-                HStack(spacing: 16) {
-                    Button("Terms of Use") { legalDocument = .terms }
-                    Button("Privacy Policy") { legalDocument = .privacy }
-                }
-                .font(.footnote.weight(.semibold))
-            }
-            .toggleStyle(CheckboxToggleStyle())
-            .padding(.horizontal, 4)
+            consentSection
 
             AuthErrorText(message: authViewModel.errorMessage)
 
@@ -137,7 +62,6 @@ struct SignUpView: View {
 
             Spacer(minLength: 0)
         }
-        .onAppear { authViewModel.errorMessage = nil }
         .navigationBarTitleDisplayMode(.inline)
         // Each screen shows only its own errors (#19).
         .onAppear { authViewModel.clearError() }
@@ -145,15 +69,121 @@ struct SignUpView: View {
         .onChange(of: password) { authViewModel.clearError() }
         .onChange(of: confirmPassword) { authViewModel.clearError() }
         .onChange(of: staffCode) { authViewModel.clearError() }
-        .sheet(item: $legalDocument) { document in
-            NavigationStack {
-                LegalDocumentView(document: document)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { legalDocument = nil }
-                        }
-                    }
+        .sheet(item: $legalDocument, content: legalSheet)
+    }
+
+    private var credentialsCard: some View {
+        AuthCard {
+            emailField
+
+            AuthCardDivider()
+
+            passwordField
+
+            AuthCardDivider()
+
+            confirmPasswordField
+        }
+    }
+
+    private var emailField: some View {
+        AuthField(
+            systemImage: "envelope",
+            placeholder: "Email",
+            text: $email,
+            contentType: .username,
+            keyboard: .emailAddress,
+            focus: $focus,
+            field: .email
+        )
+        .submitLabel(.next)
+        .onSubmit { focus = .password }
+    }
+
+    private var passwordField: some View {
+        AuthField(
+            systemImage: "lock",
+            placeholder: "Password (min 12 characters)",
+            text: $password,
+            isSecure: true,
+            contentType: .newPassword,
+            focus: $focus,
+            field: .password
+        )
+        .submitLabel(.next)
+        .onSubmit { focus = .confirmPassword }
+    }
+
+    private var confirmPasswordField: some View {
+        AuthField(
+            systemImage: "lock.rotation",
+            placeholder: "Confirm Password",
+            text: $confirmPassword,
+            isSecure: true,
+            contentType: .newPassword,
+            focus: $focus,
+            field: .confirmPassword
+        )
+        .submitLabel(isStaff ? .next : .go)
+        .onSubmit {
+            if isStaff { focus = .staffCode } else { submit() }
+        }
+    }
+
+    private var staffSection: some View {
+        DisclosureGroup("I'm staff", isExpanded: $isStaff) {
+            AuthCard {
+                AuthField(
+                    systemImage: "key",
+                    placeholder: "Staff invite code",
+                    text: $staffCode,
+                    focus: $focus,
+                    field: .staffCode
+                )
+                .submitLabel(.go)
+                .onSubmit(submit)
             }
+            .padding(.top, 8)
+        }
+        .tint(.primary)
+        .padding(.horizontal, 4)
+    }
+
+    @ViewBuilder
+    private var passwordHintText: some View {
+        if let passwordHint {
+            Text(passwordHint)
+                .font(.footnote)
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    private var consentSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle("I'm 16 or older", isOn: $isOldEnough)
+            Toggle(isOn: $acceptsTerms) {
+                Text("I agree to the Terms of Use and the Privacy Policy")
+            }
+            HStack(spacing: 16) {
+                Button("Terms of Use") { legalDocument = .terms }
+                Button("Privacy Policy") { legalDocument = .privacy }
+            }
+            .font(.footnote.weight(.semibold))
+        }
+        .toggleStyle(CheckboxToggleStyle())
+        .padding(.horizontal, 4)
+    }
+
+    private func legalSheet(_ document: LegalDocument) -> some View {
+        NavigationStack {
+            LegalDocumentView(document: document)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { legalDocument = nil }
+                    }
+                }
         }
     }
 

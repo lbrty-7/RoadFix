@@ -7,11 +7,12 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [0.6.0] – 2026-12-09
 
 ### Added
-- Separate development and production configuration with per-environment
-  Firebase and Sentry plists, so both builds can live on the same device (#5)
+- Separate development and production configuration: Debug builds read
+  `GoogleService-Info-Debug.plist` and `Sentry-Info-Debug.plist`, Release
+  builds the production files (#5)
 - Structured logging with `os.Logger`, replacing all `print` calls (#8)
-- Sentry events now include the app version, breadcrumbs for key user
-  actions, and a dSYM upload script for symbolicated stack traces (#9)
+- Sentry events now include the app version and breadcrumbs for key user
+  actions (#9)
 - Pull request template and `CONTRIBUTING.md` (#11)
 - This changelog and automated GitHub releases on version tags (#13)
 
