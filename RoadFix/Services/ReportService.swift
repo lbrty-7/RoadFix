@@ -3,6 +3,7 @@ import CoreLocation
 import MapKit
 import UIKit
 import Combine
+import OSLog
 import FirebaseAuth
 import FirebaseFirestore
 

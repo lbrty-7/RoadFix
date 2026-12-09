@@ -1,6 +1,7 @@
 import Foundation
 import CoreLocation
 import Combine
+import OSLog
 
 class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
