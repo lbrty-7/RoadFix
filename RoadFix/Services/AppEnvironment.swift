@@ -5,7 +5,8 @@
 
 import Foundation
 
-enum AppEnvironment {
+// nonisolated: only constants, read by CrashReporting from any thread.
+nonisolated enum AppEnvironment {
     case debug
     case production
 
