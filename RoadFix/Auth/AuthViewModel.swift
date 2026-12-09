@@ -144,15 +144,7 @@ final class AuthViewModel: ObservableObject {
     // back to a citizen account.
     private func createUserProfile(uid: String, email: String, staffCode: String?, createdUser: User) {
         let role = staffCode == nil ? AppUser.citizenRole : AppUser.staffRole
-        var data: [String: Any] = [
-            "email": email,
-            "role": role,
-            "createdAt": FieldValue.serverTimestamp(),
-            "termsAcceptedAt": FieldValue.serverTimestamp()
-        ]
-        if let staffCode {
-            data["staffCode"] = staffCode
-        }
+        let data = Self.profileData(email: email, role: role, staffCode: staffCode)
         db.collection("users").document(uid).setData(data) { [weak self] error in
             let failed = error != nil
             if let error {
@@ -162,23 +154,48 @@ final class AuthViewModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 if failed {
-                    if staffCode != nil && rejectedByRules {
-                        self.errorMessage = String(localized: "That staff invite code is incorrect. Check the code or sign up without it.")
-                    } else {
-                        self.errorMessage = String(localized: "Could not finish creating your account. Try again.")
-                    }
-                    createdUser.delete(completion: nil)
-                    try? Auth.auth().signOut()
-                    self.finishSubmitting()
-                    return
+                    self.abandonSignUp(of: createdUser, wrongStaffCode: staffCode != nil && rejectedByRules)
+                } else {
+                    self.finishSignUp(as: AppUser(id: uid, email: email, role: role), createdUser: createdUser)
                 }
-                self.currentUser = AppUser(id: uid, email: email, role: role)
-                self.isEmailVerified = false
-                self.errorMessage = nil
-                self.finishSubmitting()
-                createdUser.sendEmailVerification(completion: nil)
             }
         }
+    }
+
+    // The users/{uid} document written at sign-up. The staff code goes with
+    // it so firestore.rules can check it against config/staffInviteCode.
+    private static func profileData(email: String, role: String, staffCode: String?) -> [String: Any] {
+        var data: [String: Any] = [
+            "email": email,
+            "role": role,
+            "createdAt": FieldValue.serverTimestamp(),
+            "termsAcceptedAt": FieldValue.serverTimestamp()
+        ]
+        if let staffCode {
+            data["staffCode"] = staffCode
+        }
+        return data
+    }
+
+    // The profile couldn't be saved: remove the half-made account so the
+    // user can try again with the same email.
+    private func abandonSignUp(of createdUser: User, wrongStaffCode: Bool) {
+        if wrongStaffCode {
+            errorMessage = String(localized: "That staff invite code is incorrect. Check the code or sign up without it.")
+        } else {
+            errorMessage = String(localized: "Could not finish creating your account. Try again.")
+        }
+        createdUser.delete(completion: nil)
+        try? Auth.auth().signOut()
+        finishSubmitting()
+    }
+
+    private func finishSignUp(as user: AppUser, createdUser: User) {
+        currentUser = user
+        isEmailVerified = false
+        errorMessage = nil
+        finishSubmitting()
+        createdUser.sendEmailVerification(completion: nil)
     }
 
     // Login and Create Account share errorMessage, so each screen clears it
@@ -347,10 +364,17 @@ final class AuthViewModel: ObservableObject {
             // A Firestore or network error, e.g. from loading the profile.
             return ErrorMessage.describe(error, action: "account")
         }
-        guard let code = AuthErrorCode(rawValue: nsError.code) else {
-            CrashReporting.record(error, action: "account")
-            return String(localized: "Something went wrong, try again.")
+        if let code = AuthErrorCode(rawValue: nsError.code), let message = authMessage(for: code) {
+            return message
         }
+        // An unknown or unexpected code: worth a look in Sentry.
+        CrashReporting.record(error, action: "account")
+        return String(localized: "Something went wrong, try again.")
+    }
+
+    // The message for each Auth error caused by the user's input or by the
+    // network. nil means it's unexpected and goes to Sentry.
+    private nonisolated static func authMessage(for code: AuthErrorCode) -> String? {
         switch code {
         case .wrongPassword, .invalidCredential, .userNotFound:
             // Deliberately the same message for "wrong password" and "no
@@ -371,8 +395,7 @@ final class AuthViewModel: ObservableObject {
             // Done on purpose by the team (Firebase console), not a bug.
             return String(localized: "This account has been turned off. To ask why, use the support contact on the RoadFix App Store page.")
         default:
-            CrashReporting.record(error, action: "account")
-            return String(localized: "Something went wrong, try again.")
+            return nil
         }
     }
 }
