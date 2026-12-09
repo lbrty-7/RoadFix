@@ -19,77 +19,89 @@ struct LoginView: View {
 
     var body: some View {
         NavigationStack {
-            AuthScreen {
-                Spacer(minLength: 0)
-
-                AuthHeader(title: "RoadFix", subtitle: "Report road issues in your city.")
-
-                AuthCard {
-                    AuthField(
-                        systemImage: "envelope",
-                        placeholder: "Email",
-                        text: $email,
-                        contentType: .username,
-                        keyboard: .emailAddress,
-                        focus: $focus,
-                        field: .email
-                    )
-                    .submitLabel(.next)
-                    .onSubmit { focus = .password }
-
-                    AuthCardDivider()
-
-                    AuthField(
-                        systemImage: "lock",
-                        placeholder: "Password",
-                        text: $password,
-                        isSecure: true,
-                        contentType: .password,
-                        focus: $focus,
-                        field: .password
-                    )
-                    .submitLabel(.go)
-                    .onSubmit(submit)
+            loginForm
+                .navigationDestination(isPresented: $showSignUp) {
+                    SignUpView()
                 }
-
-                AuthErrorText(message: authViewModel.errorMessage)
-
-                AuthPrimaryButton(
-                    title: "Log In",
-                    isLoading: authViewModel.isSubmitting,
-                    isEnabled: canSubmit,
-                    action: submit
-                )
-
-                Button("Forgot Password?") {
-                    showForgotPassword = true
+                .sheet(isPresented: $showForgotPassword) {
+                    ForgotPasswordView(email: email)
                 }
-                .font(.footnote)
-
-                Spacer(minLength: 0)
-
-                HStack(spacing: 4) {
-                    Text("New to RoadFix?")
-                        .foregroundStyle(.secondary)
-                    Button("Create Account") {
-                        showSignUp = true
-                    }
-                    .fontWeight(.semibold)
-                }
-                .font(.footnote)
-            }
-            .navigationDestination(isPresented: $showSignUp) {
-                SignUpView()
-            }
-            .sheet(isPresented: $showForgotPassword) {
-                ForgotPasswordView(email: email)
-            }
-            // Each screen shows only its own errors (#19).
-            .onChange(of: showSignUp) { authViewModel.clearError() }
-            .onChange(of: showForgotPassword) { authViewModel.clearError() }
-            .onChange(of: email) { authViewModel.clearError() }
-            .onChange(of: password) { authViewModel.clearError() }
+                // Each screen shows only its own errors (#19).
+                .onChange(of: showSignUp) { authViewModel.clearError() }
+                .onChange(of: showForgotPassword) { authViewModel.clearError() }
+                .onChange(of: email) { authViewModel.clearError() }
+                .onChange(of: password) { authViewModel.clearError() }
         }
+    }
+
+    private var loginForm: some View {
+        AuthScreen {
+            Spacer(minLength: 0)
+
+            AuthHeader(title: "RoadFix", subtitle: "Report road issues in your city.")
+
+            credentialsCard
+
+            AuthErrorText(message: authViewModel.errorMessage)
+
+            AuthPrimaryButton(
+                title: "Log In",
+                isLoading: authViewModel.isSubmitting,
+                isEnabled: canSubmit,
+                action: submit
+            )
+
+            Button("Forgot Password?") {
+                showForgotPassword = true
+            }
+            .font(.footnote)
+
+            Spacer(minLength: 0)
+
+            signUpPrompt
+        }
+    }
+
+    private var credentialsCard: some View {
+        AuthCard {
+            AuthField(
+                systemImage: "envelope",
+                placeholder: "Email",
+                text: $email,
+                contentType: .username,
+                keyboard: .emailAddress,
+                focus: $focus,
+                field: .email
+            )
+            .submitLabel(.next)
+            .onSubmit { focus = .password }
+
+            AuthCardDivider()
+
+            AuthField(
+                systemImage: "lock",
+                placeholder: "Password",
+                text: $password,
+                isSecure: true,
+                contentType: .password,
+                focus: $focus,
+                field: .password
+            )
+            .submitLabel(.go)
+            .onSubmit(submit)
+        }
+    }
+
+    private var signUpPrompt: some View {
+        HStack(spacing: 4) {
+            Text("New to RoadFix?")
+                .foregroundStyle(.secondary)
+            Button("Create Account") {
+                showSignUp = true
+            }
+            .fontWeight(.semibold)
+        }
+        .font(.footnote)
     }
 
     private func submit() {
