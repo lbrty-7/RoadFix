@@ -26,49 +26,59 @@ struct ReportDetailView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if let report {
-                    details(for: report)
-                } else {
-                    ContentUnavailableView("Report Unavailable", systemImage: "exclamationmark.triangle")
-                }
-            }
-            .navigationTitle("Report Detail")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
-                if canEdit {
-                    ToolbarItem(placement: .primaryAction) {
-                        Menu("Options", systemImage: "ellipsis.circle") {
-                            Button("Edit Report", systemImage: "pencil") { showEdit = true }
-                            Button("Withdraw Report", systemImage: "trash", role: .destructive) {
-                                confirmWithdraw = true
-                            }
-                        }
-                    }
-                }
-            }
-            .sheet(isPresented: $showEdit) {
-                if let report {
-                    EditReportView(report: report, reportService: reportService)
-                }
-            }
-            .confirmationDialog("Withdraw this report?", isPresented: $confirmWithdraw, titleVisibility: .visible) {
-                Button("Withdraw Report", role: .destructive) {
+            content
+                .navigationTitle("Report Detail")
+                .toolbar { toolbarItems }
+                .sheet(isPresented: $showEdit) {
                     if let report {
-                        reportService.deleteReport(report)
-                        dismiss()
+                        EditReportView(report: report, reportService: reportService)
                     }
                 }
-            } message: {
-                Text("It will be removed from the map for everyone.")
-            }
+                .confirmationDialog("Withdraw this report?", isPresented: $confirmWithdraw, titleVisibility: .visible) {
+                    Button("Withdraw Report", role: .destructive, action: withdraw)
+                } message: {
+                    Text("It will be removed from the map for everyone.")
+                }
         }
         .reportActionErrorAlert(reportService)
         // Opening the report counts as seeing its latest status.
         .onAppear { if let report { reportService.markSeen(report) } }
         .onChange(of: report?.status) { if let report { reportService.markSeen(report) } }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let report {
+            details(for: report)
+        } else {
+            ContentUnavailableView("Report Unavailable", systemImage: "exclamationmark.triangle")
+        }
+    }
+
+    // Close for everyone; Edit and Withdraw only for the reporter, and only
+    // while the report is still Reported.
+    @ToolbarContentBuilder
+    private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Close") { dismiss() }
+        }
+        if canEdit {
+            ToolbarItem(placement: .primaryAction) {
+                Menu("Options", systemImage: "ellipsis.circle") {
+                    Button("Edit Report", systemImage: "pencil") { showEdit = true }
+                    Button("Withdraw Report", systemImage: "trash", role: .destructive) {
+                        confirmWithdraw = true
+                    }
+                }
+            }
+        }
+    }
+
+    private func withdraw() {
+        if let report {
+            reportService.deleteReport(report)
+            dismiss()
+        }
     }
 
     private func details(for report: Report) -> some View {
@@ -81,16 +91,7 @@ struct ReportDetailView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
 
-                HStack {
-                    Label(report.category.title, systemImage: report.category.systemImage)
-                        .font(.headline)
-                    Spacer()
-                    StatusBadge(status: report.status)
-                }
-
-                if isStaff {
-                    StatusPicker(report: report, reportService: reportService)
-                }
+                header(for: report)
 
                 ReportAddressView(report: report, reportService: reportService)
                     .font(.subheadline)
@@ -100,22 +101,43 @@ struct ReportDetailView: View {
 
                 upvotes(for: report)
 
-                if isStaff {
-                    StaffNoteEditor(report: report, reportService: reportService)
-                } else if let note = report.staffNote {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("Note from Staff", systemImage: "text.bubble")
-                            .font(.subheadline.bold())
-                        Text(note)
-                    }
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
-                }
+                staffNote(for: report)
 
                 StatusTimeline(report: report)
             }
             .padding()
+        }
+    }
+
+    // Category and status; staff also get the control to change the status.
+    @ViewBuilder
+    private func header(for report: Report) -> some View {
+        HStack {
+            Label(report.category.title, systemImage: report.category.systemImage)
+                .font(.headline)
+            Spacer()
+            StatusBadge(status: report.status)
+        }
+
+        if isStaff {
+            StatusPicker(report: report, reportService: reportService)
+        }
+    }
+
+    // Staff write the note; everyone else reads it, if there is one.
+    @ViewBuilder
+    private func staffNote(for report: Report) -> some View {
+        if isStaff {
+            StaffNoteEditor(report: report, reportService: reportService)
+        } else if let note = report.staffNote {
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Note from Staff", systemImage: "text.bubble")
+                    .font(.subheadline.bold())
+                Text(note)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
         }
     }
 
@@ -292,18 +314,21 @@ private struct EditReportView: View {
             }
             .navigationTitle("Edit Report")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        reportService.updateReport(report, category: category, description: trimmedDescription)
-                        dismiss()
-                    }
-                    .disabled(trimmedDescription.isEmpty)
-                }
+            .toolbar { toolbarItems }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Save") {
+                reportService.updateReport(report, category: category, description: trimmedDescription)
+                dismiss()
             }
+            .disabled(trimmedDescription.isEmpty)
         }
     }
 }

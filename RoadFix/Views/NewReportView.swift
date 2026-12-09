@@ -68,221 +68,294 @@ struct NewReportView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                if !authViewModel.isEmailVerified {
-                    verifyEmailSection
+            reportForm
+                .sheet(item: $duplicateToView) { report in
+                    ReportDetailView(reportID: report.id, reportService: reportService)
                 }
-
-                Section("Photo") {
-                    Button {
-                        showPhotoSourceDialog = true
-                    } label: {
-                        if let selectedImage {
-                            Image(uiImage: selectedImage)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(maxHeight: 200)
-                        } else {
-                            Label("Add a photo", systemImage: "camera.fill")
-                        }
-                    }
-                    .confirmationDialog("Add a Photo", isPresented: $showPhotoSourceDialog, titleVisibility: .visible) {
-                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                            Button("Take Photo") { showCamera = true }
-                        }
-                        Button("Choose from Library") { showPhotoLibrary = true }
-                        if selectedImage != nil {
-                            Button("Remove Photo", role: .destructive) {
-                                selectedImage = nil
-                                selectedItem = nil
-                            }
-                        }
-                    }
-                    .photosPicker(isPresented: $showPhotoLibrary, selection: $selectedItem, matching: .images)
-                    .fullScreenCover(isPresented: $showCamera) {
-                        CameraPicker(image: $selectedImage)
-                            .ignoresSafeArea()
-                    }
-                    .onChange(of: selectedItem) { _, newItem in
-                        photoError = nil
-                        guard let newItem else { return }
-                        Task {
-                            do {
-                                if let data = try await newItem.loadTransferable(type: Data.self),
-                                   let image = UIImage(data: data) {
-                                    selectedImage = image
-                                } else {
-                                    photoError = String(localized: "Couldn't open this photo. Choose another one.")
-                                }
-                            } catch {
-                                // e.g. an iCloud photo that can't be downloaded.
-                                CrashReporting.record(error, action: "load picked photo")
-                                photoError = String(localized: "Couldn't open this photo. Choose another one.")
-                            }
-                        }
-                    }
-                    .onChange(of: selectedImage) { _, image in
-                        if image != nil { photoError = nil }
-                    }
-
-                    if let photoError {
-                        Label(photoError, systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
+                .navigationTitle("New Report")
+                // Swiping the sheet down would lose the report; Cancel asks first.
+                .interactiveDismissDisabled(hasInput)
+                .toolbar { toolbarItems }
+                .onAppear {
+                    CrashReporting.addBreadcrumb("Opened new report screen", category: "navigation")
+                    locationManager.requestLocation()
                 }
-
-                Section("Category") {
-                    Picker("Category", selection: $category) {
-                        ForEach(ReportCategory.allCases) { cat in
-                            Label(cat.title, systemImage: cat.systemImage).tag(cat)
-                        }
-                    }
+                .onChange(of: currentLocationKey) {
+                    guard pinFollowsCurrentLocation, let current = locationManager.currentLocation else { return }
+                    movePin(to: current)
                 }
-
-                Section("Description") {
-                    TextField("What's the issue?", text: $description, axis: .vertical)
-                        .lineLimit(3...6)
-                        .onChange(of: description) { _, newValue in
-                            let limited = ReportService.limited(newValue, to: ReportService.maxDescriptionLength)
-                            if limited != newValue { description = limited }
-                        }
+                .alert("Couldn't Submit Report", isPresented: isShowingSubmitError) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text(submitError ?? "")
                 }
-
-                Section {
-                    MapReader { proxy in
-                        Map(position: $mapPosition) {
-                            UserAnnotation()
-                            if let pinnedLocation {
-                                Marker("Issue", systemImage: category.systemImage, coordinate: pinnedLocation)
-                            }
-                        }
-                        .onTapGesture { point in
-                            if let coordinate = proxy.convert(point, from: .local) {
-                                pinnedLocation = coordinate
-                                pinFollowsCurrentLocation = false
-                            }
-                        }
-                    }
-                    .frame(height: 250)
-                    .listRowInsets(EdgeInsets())
-
-                    if pinnedLocation != nil {
-                        Label(pinAddress ?? String(localized: "Finding address…"), systemImage: "mappin.and.ellipse")
-                            .font(.subheadline)
-                            // Re-runs (and cancels the old lookup) each time the pin moves.
-                            .task(id: pinnedLocationKey) {
-                                pinAddress = nil
-                                guard let pinnedLocation else { return }
-                                pinAddress = await ReportService.lookUpAddress(for: pinnedLocation)
-                            }
-                    }
-
-                    Button {
-                        useCurrentLocation()
-                    } label: {
-                        Label("Use My Current Location", systemImage: "location.fill")
-                    }
-                    .disabled(locationDenied)
-
-                    if locationDenied {
-                        Text("Location access is turned off. You can still tap the map to pin the issue.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Button("Open Settings") {
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
-                                openURL(url)
-                            }
-                        }
-                    } else if pinnedLocation == nil && locationManager.failedToLocate {
-                        Text("Couldn't find your location. Tap the map to pin the issue, or try Use My Current Location again.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else if pinnedLocation == nil {
-                        Text("Fetching current location…")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                } header: {
-                    Text("Location")
-                } footer: {
-                    Text("Tap the map to move the pin to where the issue is.")
+                .alert("Saved Offline", isPresented: $showSavedOffline) {
+                    Button("OK") { dismiss() }
+                } message: {
+                    Text("Your report is saved on this phone and will be sent when you're back online. My Reports shows it as Waiting to Send until then.")
                 }
+        }
+    }
 
-                if let pinnedLocation, !possibleDuplicates.isEmpty {
-                    Section {
-                        ForEach(possibleDuplicates.prefix(3)) { report in
-                            Button {
-                                duplicateToView = report
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(report.description)
-                                            .lineLimit(2)
-                                        Text("\(Int(report.distance(to: pinnedLocation))) m away · \(report.upvoteCount) upvotes")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    StatusBadge(status: report.status)
-                                }
-                            }
-                            .tint(.primary)
-                        }
-                    } header: {
-                        Label("Already Reported Nearby?", systemImage: "exclamationmark.bubble")
-                    } footer: {
-                        Text("If one of these is the same issue, upvote it instead of filing a new report. Upvotes help staff see which issues matter most.")
-                    }
-                }
+    // The form reads top to bottom like the screen: email check, photo,
+    // category, description, location, then reports already filed nearby.
+    private var reportForm: some View {
+        Form {
+            if !authViewModel.isEmailVerified {
+                verifyEmailSection
             }
-            .sheet(item: $duplicateToView) { report in
-                ReportDetailView(reportID: report.id, reportService: reportService)
-            }
-            .navigationTitle("New Report")
-            // Swiping the sheet down would lose the report; Cancel asks first.
-            .interactiveDismissDisabled(hasInput)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        if hasInput { confirmDiscard = true } else { dismiss() }
-                    }
-                    .confirmationDialog("Discard this report?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                        Button("Discard Report", role: .destructive) { dismiss() }
-                        Button("Keep Editing", role: .cancel) {}
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(isSubmitting ? "Submitting…" : "Submit") {
-                        submit()
-                    }
-                    .disabled(ReportService.cleanedDescription(description).isEmpty
-                              || pinnedLocation == nil || isSubmitting || !authViewModel.isEmailVerified)
-                }
-            }
-            .onAppear {
-                CrashReporting.addBreadcrumb("Opened new report screen", category: "navigation")
-                locationManager.requestLocation()
-            }
-            .onChange(of: currentLocationKey) {
-                guard pinFollowsCurrentLocation, let current = locationManager.currentLocation else { return }
-                movePin(to: current)
-            }
-            .alert("Couldn't Submit Report", isPresented: Binding(
-                get: { submitError != nil },
-                set: { if !$0 { submitError = nil } }
-            )) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(submitError ?? "")
-            }
-            .alert("Saved Offline", isPresented: $showSavedOffline) {
-                Button("OK") { dismiss() }
-            } message: {
-                Text("Your report is saved on this phone and will be sent when you're back online. My Reports shows it as Waiting to Send until then.")
+            photoSection
+            categorySection
+            descriptionSection
+            locationSection
+            duplicatesSection
+        }
+    }
+
+    // MARK: Photo
+
+    private var photoSection: some View {
+        Section("Photo") {
+            photoButton
+
+            if let photoError {
+                Label(photoError, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
             }
         }
     }
+
+    private var photoButton: some View {
+        Button {
+            showPhotoSourceDialog = true
+        } label: {
+            if let selectedImage {
+                Image(uiImage: selectedImage)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 200)
+            } else {
+                Label("Add a photo", systemImage: "camera.fill")
+            }
+        }
+        .confirmationDialog("Add a Photo", isPresented: $showPhotoSourceDialog, titleVisibility: .visible) {
+            photoSourceButtons
+        }
+        .photosPicker(isPresented: $showPhotoLibrary, selection: $selectedItem, matching: .images)
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraPicker(image: $selectedImage)
+                .ignoresSafeArea()
+        }
+        .onChange(of: selectedItem) { _, newItem in
+            loadPickedPhoto(newItem)
+        }
+        .onChange(of: selectedImage) { _, image in
+            if image != nil { photoError = nil }
+        }
+    }
+
+    @ViewBuilder
+    private var photoSourceButtons: some View {
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            Button("Take Photo") { showCamera = true }
+        }
+        Button("Choose from Library") { showPhotoLibrary = true }
+        if selectedImage != nil {
+            Button("Remove Photo", role: .destructive) {
+                selectedImage = nil
+                selectedItem = nil
+            }
+        }
+    }
+
+    private func loadPickedPhoto(_ item: PhotosPickerItem?) {
+        photoError = nil
+        guard let item else { return }
+        Task {
+            do {
+                if let data = try await item.loadTransferable(type: Data.self),
+                   let image = UIImage(data: data) {
+                    selectedImage = image
+                } else {
+                    photoError = String(localized: "Couldn't open this photo. Choose another one.")
+                }
+            } catch {
+                // e.g. an iCloud photo that can't be downloaded.
+                CrashReporting.record(error, action: "load picked photo")
+                photoError = String(localized: "Couldn't open this photo. Choose another one.")
+            }
+        }
+    }
+
+    // MARK: Category and description
+
+    private var categorySection: some View {
+        Section("Category") {
+            Picker("Category", selection: $category) {
+                ForEach(ReportCategory.allCases) { cat in
+                    Label(cat.title, systemImage: cat.systemImage).tag(cat)
+                }
+            }
+        }
+    }
+
+    private var descriptionSection: some View {
+        Section("Description") {
+            TextField("What's the issue?", text: $description, axis: .vertical)
+                .lineLimit(3...6)
+                .onChange(of: description) { _, newValue in
+                    let limited = ReportService.limited(newValue, to: ReportService.maxDescriptionLength)
+                    if limited != newValue { description = limited }
+                }
+        }
+    }
+
+    // MARK: Location
+
+    private var locationSection: some View {
+        Section {
+            pinMap
+            pinAddressLabel
+
+            Button {
+                useCurrentLocation()
+            } label: {
+                Label("Use My Current Location", systemImage: "location.fill")
+            }
+            .disabled(locationDenied)
+
+            locationStatus
+        } header: {
+            Text("Location")
+        } footer: {
+            Text("Tap the map to move the pin to where the issue is.")
+        }
+    }
+
+    private var pinMap: some View {
+        MapReader { proxy in
+            Map(position: $mapPosition) {
+                UserAnnotation()
+                if let pinnedLocation {
+                    Marker("Issue", systemImage: category.systemImage, coordinate: pinnedLocation)
+                }
+            }
+            .onTapGesture { point in
+                if let coordinate = proxy.convert(point, from: .local) {
+                    pinnedLocation = coordinate
+                    pinFollowsCurrentLocation = false
+                }
+            }
+        }
+        .frame(height: 250)
+        .listRowInsets(EdgeInsets())
+    }
+
+    @ViewBuilder
+    private var pinAddressLabel: some View {
+        if pinnedLocation != nil {
+            Label(pinAddress ?? String(localized: "Finding address…"), systemImage: "mappin.and.ellipse")
+                .font(.subheadline)
+                // Re-runs (and cancels the old lookup) each time the pin moves.
+                .task(id: pinnedLocationKey) {
+                    pinAddress = nil
+                    guard let pinnedLocation else { return }
+                    pinAddress = await ReportService.lookUpAddress(for: pinnedLocation)
+                }
+        }
+    }
+
+    // Explains why there's no pin yet, or how to turn location back on.
+    @ViewBuilder
+    private var locationStatus: some View {
+        if locationDenied {
+            Text("Location access is turned off. You can still tap the map to pin the issue.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            }
+        } else if pinnedLocation == nil && locationManager.failedToLocate {
+            Text("Couldn't find your location. Tap the map to pin the issue, or try Use My Current Location again.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } else if pinnedLocation == nil {
+            Text("Fetching current location…")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Possible duplicates
+
+    @ViewBuilder
+    private var duplicatesSection: some View {
+        if let pinnedLocation, !possibleDuplicates.isEmpty {
+            Section {
+                ForEach(possibleDuplicates.prefix(3)) { report in
+                    duplicateRow(report, pinnedLocation: pinnedLocation)
+                }
+            } header: {
+                Label("Already Reported Nearby?", systemImage: "exclamationmark.bubble")
+            } footer: {
+                Text("If one of these is the same issue, upvote it instead of filing a new report. Upvotes help staff see which issues matter most.")
+            }
+        }
+    }
+
+    private func duplicateRow(_ report: Report, pinnedLocation: CLLocationCoordinate2D) -> some View {
+        Button {
+            duplicateToView = report
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(report.description)
+                        .lineLimit(2)
+                    Text("\(Int(report.distance(to: pinnedLocation))) m away · \(report.upvoteCount) upvotes")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                StatusBadge(status: report.status)
+            }
+        }
+        .tint(.primary)
+    }
+
+    // MARK: Toolbar and alerts
+
+    @ToolbarContentBuilder
+    private var toolbarItems: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") {
+                if hasInput { confirmDiscard = true } else { dismiss() }
+            }
+            .confirmationDialog("Discard this report?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                Button("Discard Report", role: .destructive) { dismiss() }
+                Button("Keep Editing", role: .cancel) {}
+            }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button(isSubmitting ? "Submitting…" : "Submit") {
+                submit()
+            }
+            .disabled(ReportService.cleanedDescription(description).isEmpty
+                      || pinnedLocation == nil || isSubmitting || !authViewModel.isEmailVerified)
+        }
+    }
+
+    // The error alert is shown while there's a submit error to show.
+    private var isShowingSubmitError: Binding<Bool> {
+        Binding(
+            get: { submitError != nil },
+            set: { if !$0 { submitError = nil } }
+        )
+    }
+
+    // MARK: Actions
 
     private func useCurrentLocation() {
         pinFollowsCurrentLocation = true
@@ -323,27 +396,14 @@ struct NewReportView: View {
         }
     }
 
+    // MARK: Email verification
+
     // New reports are only accepted from verified email addresses
     // (firestore.rules), which keeps throwaway accounts from spamming.
     private var verifyEmailSection: some View {
         Section {
             Text("Open the link we sent to \(authViewModel.currentUser?.email ?? "") to confirm your email. Then you can send reports.")
-            Button {
-                isCheckingVerification = true
-                Task {
-                    do {
-                        try await authViewModel.refreshEmailVerification()
-                        if !authViewModel.isEmailVerified {
-                            verificationMessage = String(localized: "Your email isn't confirmed yet. Check your inbox and spam folder.")
-                        }
-                    } catch {
-                        // Without a connection the app can't tell, so it
-                        // mustn't say the email isn't confirmed.
-                        verificationMessage = ErrorMessage.describe(error, action: "check email verification")
-                    }
-                    isCheckingVerification = false
-                }
-            } label: {
+            Button(action: checkEmailVerification) {
                 if isCheckingVerification {
                     ProgressView()
                 } else {
@@ -351,18 +411,7 @@ struct NewReportView: View {
                 }
             }
             .disabled(isCheckingVerification)
-            Button("Send the Email Again") {
-                Task {
-                    do {
-                        try await authViewModel.resendVerificationEmail()
-                        verificationMessage = String(localized: "Email sent. It can take a few minutes to arrive.")
-                    } catch {
-                        // Too many requests, no connection, or (sent to
-                        // Sentry) something unexpected.
-                        verificationMessage = ErrorMessage.describe(error, action: "resend verification email")
-                    }
-                }
-            }
+            Button("Send the Email Again", action: resendVerificationEmail)
             if let verificationMessage {
                 Text(verificationMessage)
                     .font(.footnote)
@@ -370,6 +419,36 @@ struct NewReportView: View {
             }
         } header: {
             Text("Confirm Your Email")
+        }
+    }
+
+    private func checkEmailVerification() {
+        isCheckingVerification = true
+        Task {
+            do {
+                try await authViewModel.refreshEmailVerification()
+                if !authViewModel.isEmailVerified {
+                    verificationMessage = String(localized: "Your email isn't confirmed yet. Check your inbox and spam folder.")
+                }
+            } catch {
+                // Without a connection the app can't tell, so it
+                // mustn't say the email isn't confirmed.
+                verificationMessage = ErrorMessage.describe(error, action: "check email verification")
+            }
+            isCheckingVerification = false
+        }
+    }
+
+    private func resendVerificationEmail() {
+        Task {
+            do {
+                try await authViewModel.resendVerificationEmail()
+                verificationMessage = String(localized: "Email sent. It can take a few minutes to arrive.")
+            } catch {
+                // Too many requests, no connection, or (sent to
+                // Sentry) something unexpected.
+                verificationMessage = ErrorMessage.describe(error, action: "resend verification email")
+            }
         }
     }
 }

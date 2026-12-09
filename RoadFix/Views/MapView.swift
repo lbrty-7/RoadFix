@@ -28,63 +28,73 @@ struct MapView: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Map(position: $cameraPosition) {
-                UserAnnotation()
-                // The icons and colors already say what each pin is; text
-                // labels under every pin cluttered the map, so the titles
-                // are hidden (VoiceOver still reads the button labels).
-                ForEach(clusters) { cluster in
-                    if cluster.reports.count == 1 {
-                        Annotation(cluster.reports[0].category.title, coordinate: cluster.coordinate) {
-                            reportPin(cluster.reports[0])
-                        }
-                        .annotationTitles(.hidden)
-                    } else {
-                        Annotation("Reports here: \(cluster.reports.count)", coordinate: cluster.coordinate) {
-                            clusterPin(cluster)
-                        }
-                        .annotationTitles(.hidden)
-                    }
+            reportsMap
+                // Draw the map under the title bar instead of stopping below it.
+                .ignoresSafeArea(edges: .top)
+                .sheet(item: $selectedReport) { report in
+                    ReportDetailView(reportID: report.id, reportService: reportService)
                 }
-            }
-            .onMapCameraChange(frequency: .onEnd) { context in
-                clusterCellSize = ReportCluster.cellSize(forLatitudeSpan: context.region.span.latitudeDelta)
-            }
-            // Draw the map under the title bar instead of stopping below it.
-            .ignoresSafeArea(edges: .top)
-            .sheet(item: $selectedReport) { report in
-                ReportDetailView(reportID: report.id, reportService: reportService)
-            }
 
             VStack(spacing: 12) {
                 filterMenu
-
-                Button {
-                    // Asks for permission the first time; the camera then
-                    // follows the user once a location comes in.
-                    locationManager.requestLocation()
-                    withAnimation {
-                        cameraPosition = .userLocation(fallback: .automatic)
-                    }
-                } label: {
-                    mapButtonIcon("location.fill")
-                }
-                .accessibilityLabel("Show My Location")
-
-                Button {
-                    showingNewReport = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.title2.bold())
-                        .foregroundStyle(.white)
-                        .frame(width: 56, height: 56)
-                        .background(Color.accentColor)
-                        .clipShape(Circle())
-                }
-                .accessibilityLabel("New Report")
+                locationButton
+                newReportButton
             }
             .padding()
         }
+    }
+
+    private var reportsMap: some View {
+        Map(position: $cameraPosition) {
+            UserAnnotation()
+            // The icons and colors already say what each pin is; text
+            // labels under every pin cluttered the map, so the titles
+            // are hidden (VoiceOver still reads the button labels).
+            ForEach(clusters) { cluster in
+                if cluster.reports.count == 1 {
+                    Annotation(cluster.reports[0].category.title, coordinate: cluster.coordinate) {
+                        reportPin(cluster.reports[0])
+                    }
+                    .annotationTitles(.hidden)
+                } else {
+                    Annotation("Reports here: \(cluster.reports.count)", coordinate: cluster.coordinate) {
+                        clusterPin(cluster)
+                    }
+                    .annotationTitles(.hidden)
+                }
+            }
+        }
+        .onMapCameraChange(frequency: .onEnd) { context in
+            clusterCellSize = ReportCluster.cellSize(forLatitudeSpan: context.region.span.latitudeDelta)
+        }
+    }
+
+    private var locationButton: some View {
+        Button {
+            // Asks for permission the first time; the camera then
+            // follows the user once a location comes in.
+            locationManager.requestLocation()
+            withAnimation {
+                cameraPosition = .userLocation(fallback: .automatic)
+            }
+        } label: {
+            mapButtonIcon("location.fill")
+        }
+        .accessibilityLabel("Show My Location")
+    }
+
+    private var newReportButton: some View {
+        Button {
+            showingNewReport = true
+        } label: {
+            Image(systemName: "plus")
+                .font(.title2.bold())
+                .foregroundStyle(.white)
+                .frame(width: 56, height: 56)
+                .background(Color.accentColor)
+                .clipShape(Circle())
+        }
+        .accessibilityLabel("New Report")
     }
 
     private var filterMenu: some View {
@@ -165,7 +175,7 @@ struct MapView: View {
             .font(.title3)
             .foregroundStyle(.primary)
             .frame(width: 44, height: 44)
-.background(Color(.systemBackground), in: .circle)
+            .background(Color(.systemBackground), in: .circle)
             .overlay(Circle().strokeBorder(Color(.separator)))
     }
 
