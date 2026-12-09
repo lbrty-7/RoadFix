@@ -5,7 +5,7 @@
 
 import Foundation
 import Combine
-import FirebaseAuth
+@preconcurrency import FirebaseAuth
 import FirebaseCore
 import FirebaseFirestore
 
@@ -45,7 +45,7 @@ final class AuthViewModel: ObservableObject {
         // the main actor before touching this view model's state.
         authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             let uid = user?.uid
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 if let uid {
                     self.fetchUserProfile(uid: uid)
@@ -69,7 +69,7 @@ final class AuthViewModel: ObservableObject {
             let email = data?["email"] as? String
             let role = data?["role"] as? String
             let message = Self.profileErrorMessage(error)
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 defer { self.isLoading = false }
                 guard let email, let role else {
@@ -99,7 +99,7 @@ final class AuthViewModel: ObservableObject {
         Auth.auth().signIn(withEmail: PasswordPolicy.normalizedEmail(email), password: password) { [weak self] _, error in
             guard let error else { return }
             let message = Self.mapAuthError(error)
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 self?.errorMessage = message
                 self?.isSubmitting = false
             }
@@ -115,7 +115,7 @@ final class AuthViewModel: ObservableObject {
         Auth.auth().createUser(withEmail: email, password: password) { [weak self] result, error in
             let errorText = error.map { Self.mapAuthError($0) }
             let firebaseUser = result?.user
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 if let errorText {
                     self.errorMessage = errorText
@@ -159,7 +159,7 @@ final class AuthViewModel: ObservableObject {
                 CrashReporting.record(error, action: "create profile")
             }
             let rejectedByRules = (error as NSError?)?.code == FirestoreErrorCode.Code.permissionDenied.rawValue
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 if failed {
                     if staffCode != nil && rejectedByRules {

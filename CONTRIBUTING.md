@@ -7,7 +7,7 @@
 3. Make your changes in small, focused commits.
 4. Open a pull request — the template will guide you.
 5. Wait for CI to pass and a teammate to approve.
-6. Merge (squash or rebase, your choice).
+6. Merge with a merge commit (the `main` ruleset allows only this; no squash or rebase).
 
 ## Branch names
 

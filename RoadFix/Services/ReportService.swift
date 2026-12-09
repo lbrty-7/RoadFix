@@ -229,13 +229,13 @@ class ReportService: ObservableObject {
             completion(.failed(String(localized: "You can send one report per minute. Try again in \(wait) s.")))
             return
         }
-        let photoData = image.flatMap(Self.compressedJPEG)
+        let photoData = image.flatMap { Self.compressedJPEG($0) }
         // Better to say so than to file the report without the photo.
         if image != nil && photoData == nil {
             completion(.failed(String(localized: "This photo is too large to send. Choose another photo or remove it.")))
             return
         }
-        let thumbnailData = image.flatMap(Self.thumbnailJPEG)
+        let thumbnailData = image.flatMap { Self.thumbnailJPEG($0) }
         let document = reportsCollection.document()
         var data: [String: Any] = [
             "category": category.rawValue,
