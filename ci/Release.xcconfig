@@ -1,5 +1,0 @@
-// Release (production) configuration.
-PRODUCT_BUNDLE_IDENTIFIER = md.roadfix.RoadFix
-PRODUCT_NAME = RoadFix
-ROADFIX_FIREBASE_PLIST = GoogleService-Info
-ROADFIX_SENTRY_PLIST = Sentry-Info

@@ -1,6 +1,0 @@
-// Debug configuration: separate bundle ID so the dev build can be
-// installed alongside the production one on the same device.
-PRODUCT_BUNDLE_IDENTIFIER = md.roadfix.RoadFix.debug
-PRODUCT_NAME = RoadFix Dev
-ROADFIX_FIREBASE_PLIST = GoogleService-Info-Debug
-ROADFIX_SENTRY_PLIST = Sentry-Info-Debug
