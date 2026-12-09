@@ -125,34 +125,42 @@ struct AuthField: View {
                 .frame(width: 20)
                 .accessibilityHidden(true)
 
-            Group {
-                if isSecure && !isRevealed {
-                    SecureField(placeholder, text: $text)
-                } else {
-                    TextField(placeholder, text: $text)
-                        .keyboardType(keyboard)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                }
-            }
-            .textContentType(contentType)
-            .focused(focus, equals: field)
+            input
+                .textContentType(contentType)
+                .focused(focus, equals: field)
 
             if isSecure {
-                Button {
-                    isRevealed.toggle()
-                    // Swapping SecureField/TextField drops focus; put it back.
-                    focus.wrappedValue = field
-                } label: {
-                    Image(systemName: isRevealed ? "eye.slash" : "eye")
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isRevealed ? "Hide password" : "Show password")
+                revealButton
             }
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 50)
+    }
+
+    // A password is hidden until the eye button reveals it.
+    @ViewBuilder
+    private var input: some View {
+        if isSecure && !isRevealed {
+            SecureField(placeholder, text: $text)
+        } else {
+            TextField(placeholder, text: $text)
+                .keyboardType(keyboard)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        }
+    }
+
+    private var revealButton: some View {
+        Button {
+            isRevealed.toggle()
+            // Swapping SecureField/TextField drops focus; put it back.
+            focus.wrappedValue = field
+        } label: {
+            Image(systemName: isRevealed ? "eye.slash" : "eye")
+                .foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isRevealed ? "Hide password" : "Show password")
     }
 }
 
