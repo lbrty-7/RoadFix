@@ -22,41 +22,9 @@ struct ForgotPasswordView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Email", text: $email)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                } footer: {
-                    Text("We'll email you a link to choose a new password.")
-                }
-
-                if sent {
-                    Section {
-                        Label("If an account exists for \(email), a reset link is on its way. Check your inbox and spam folder.", systemImage: "envelope.badge")
-                    }
-                }
-
-                if let errorMessage {
-                    Section {
-                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
-                    }
-                }
-
-                Section {
-                    Button {
-                        send()
-                    } label: {
-                        if isSending {
-                            ProgressView()
-                        } else {
-                            Text(sent ? "Send Again" : "Send Reset Link")
-                        }
-                    }
-                    .disabled(!isValidEmail || isSending)
-                }
+                emailSection
+                resultSection
+                sendSection
             }
             .navigationTitle("Reset Password")
             .navigationBarTitleDisplayMode(.inline)
@@ -65,6 +33,48 @@ struct ForgotPasswordView: View {
                     Button(sent ? "Done" : "Cancel") { dismiss() }
                 }
             }
+        }
+    }
+
+    private var emailSection: some View {
+        Section {
+            TextField("Email", text: $email)
+                .keyboardType(.emailAddress)
+                .textContentType(.username)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        } footer: {
+            Text("We'll email you a link to choose a new password.")
+        }
+    }
+
+    // After a send: that the link is on its way, or what went wrong.
+    @ViewBuilder
+    private var resultSection: some View {
+        if sent {
+            Section {
+                Label("If an account exists for \(email), a reset link is on its way. Check your inbox and spam folder.", systemImage: "envelope.badge")
+            }
+        }
+
+        if let errorMessage {
+            Section {
+                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    private var sendSection: some View {
+        Section {
+            Button(action: send) {
+                if isSending {
+                    ProgressView()
+                } else {
+                    Text(sent ? "Send Again" : "Send Reset Link")
+                }
+            }
+            .disabled(!isValidEmail || isSending)
         }
     }
 
