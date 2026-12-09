@@ -216,17 +216,8 @@ class ReportService: ObservableObject {
             completion(.failed(String(localized: "You're signed out. Sign in and try again.")))
             return
         }
-        // firestore.rules checks the one-per-minute wait when a report reaches
-        // the server. Two reports saved offline would arrive together and the
-        // second would be refused and lost, so wait for the first one.
-        if Self.hasReportWaitingToSend(in: myReports) {
-            completion(.failed(String(localized: "One of your reports is still waiting to be sent. You can send another once you're back online.")))
-            return
-        }
-        // firestore.rules enforces the same wait; checking here first gives a
-        // clear message instead of a generic permission error.
-        if let wait = Self.secondsUntilNextReport(after: lastSubmittedAt) {
-            completion(.failed(String(localized: "You can send one report per minute. Try again in \(wait) s.")))
+        if let reason = reasonToWait() {
+            completion(.failed(reason))
             return
         }
         let photoData = image.flatMap(Self.compressedJPEG)
@@ -235,29 +226,66 @@ class ReportService: ObservableObject {
             completion(.failed(String(localized: "This photo is too large to send. Choose another photo or remove it.")))
             return
         }
-        let thumbnailData = image.flatMap(Self.thumbnailJPEG)
         let document = reportsCollection.document()
-        var data: [String: Any] = [
+        var data = Self.reportData(category: category, description: description, coordinate: coordinate, reporterId: uid)
+        data["hasPhoto"] = photoData != nil
+        if let address {
+            data["address"] = address
+        }
+        let batch = reportBatch(data, for: document, reporterId: uid, photoData: photoData, thumbnailData: image.flatMap(Self.thumbnailJPEG))
+        commit(batch, completion: completion)
+    }
+
+    // Why a new report can't be sent yet, or nil if it can.
+    private func reasonToWait() -> String? {
+        // firestore.rules checks the one-per-minute wait when a report reaches
+        // the server. Two reports saved offline would arrive together and the
+        // second would be refused and lost, so wait for the first one.
+        if Self.hasReportWaitingToSend(in: myReports) {
+            return String(localized: "One of your reports is still waiting to be sent. You can send another once you're back online.")
+        }
+        // firestore.rules enforces the same wait; checking here first gives a
+        // clear message instead of a generic permission error.
+        if let wait = Self.secondsUntilNextReport(after: lastSubmittedAt) {
+            return String(localized: "You can send one report per minute. Try again in \(wait) s.")
+        }
+        return nil
+    }
+
+    // The fields of a new reports/{id} document, before the photo flag and
+    // the optional address are added.
+    private static func reportData(
+        category: ReportCategory,
+        description: String,
+        coordinate: CLLocationCoordinate2D,
+        reporterId: String
+    ) -> [String: Any] {
+        [
             "category": category.rawValue,
-            "description": Self.cleanedDescription(description),
+            "description": cleanedDescription(description),
             "latitude": coordinate.latitude,
             "longitude": coordinate.longitude,
             "status": ReportStatus.reported.rawValue,
             "upvoterIds": [String](),
-            "reporterId": uid,
-            "hasPhoto": photoData != nil,
+            "reporterId": reporterId,
             "createdAt": FieldValue.serverTimestamp()
         ]
-        if let address {
-            data["address"] = address
-        }
-        // The photo lives in its own reportPhotos/{reportId} doc so the live
-        // reports listener doesn't download every image, and a small copy in
-        // reportThumbnails/{reportId} for the dashboard list. A batch writes
-        // all or none, and lets firestore.rules check the photo's report owner.
-        // lastReportAt in rateLimits/{uid} is how firestore.rules limits each
-        // account to one report per minute; it lives outside the user profile
-        // so deleting and recreating a profile cannot reset the cooldown.
+    }
+
+    // The photo lives in its own reportPhotos/{reportId} doc so the live
+    // reports listener doesn't download every image, and a small copy in
+    // reportThumbnails/{reportId} for the dashboard list. A batch writes
+    // all or none, and lets firestore.rules check the photo's report owner.
+    // lastReportAt in rateLimits/{uid} is how firestore.rules limits each
+    // account to one report per minute; it lives outside the user profile
+    // so deleting and recreating a profile cannot reset the cooldown.
+    private func reportBatch(
+        _ data: [String: Any],
+        for document: DocumentReference,
+        reporterId uid: String,
+        photoData: Data?,
+        thumbnailData: Data?
+    ) -> WriteBatch {
         let batch = db.batch()
         batch.setData(data, forDocument: document)
         batch.setData(["lastReportAt": FieldValue.serverTimestamp()], forDocument: db.collection("rateLimits").document(uid), merge: true)
@@ -267,7 +295,7 @@ class ReportService: ObservableObject {
         if let thumbnailData {
             batch.setData(["data": thumbnailData], forDocument: thumbnailsCollection.document(document.documentID))
         }
-        commit(batch, completion: completion)
+        return batch
     }
 
     // batch.commit only calls back once the server confirms, which offline
@@ -546,12 +574,17 @@ class ReportService: ObservableObject {
             reporterId: reporterId,
             createdAt: (data["createdAt"] as? Timestamp)?.dateValue() ?? Date(),
             staffNote: data["staffNote"] as? String,
-            statusHistory: (data["statusHistory"] as? [[String: Any]] ?? []).compactMap { entry in
-                guard let raw = entry["status"] as? String,
-                      let status = ReportStatus(rawValue: raw),
-                      let date = (entry["date"] as? Timestamp)?.dateValue() else { return nil }
-                return StatusChange(status: status, date: date)
-            }
+            statusHistory: statusHistory(from: data)
         )
+    }
+
+    // Each staff status change, skipping any entry that can't be read.
+    private static func statusHistory(from data: [String: Any]) -> [StatusChange] {
+        (data["statusHistory"] as? [[String: Any]] ?? []).compactMap { entry in
+            guard let raw = entry["status"] as? String,
+                  let status = ReportStatus(rawValue: raw),
+                  let date = (entry["date"] as? Timestamp)?.dateValue() else { return nil }
+            return StatusChange(status: status, date: date)
+        }
     }
 }
