@@ -21,6 +21,20 @@ If any step fails, the run fails and the pull request shows a red ✗. Once `mai
 | 11 | **Write test summary** | Adds a table of total, passed, failed and skipped tests (and the names of failed ones) to the run's summary page. Runs even if the tests failed. |
 | 12 | **Upload test results** | Saves `TestResults.xcresult` and the build and test logs as the `test-results` artifact for 14 days. Runs even if the tests failed. |
 
+### Firestore rules tests (second job)
+
+A second job, **Firestore rules tests**, runs at the same time on a Linux runner (`ubuntu-latest`), so it doesn't wait for the Mac or slow the iOS job down.
+
+| # | Step | What it does |
+|---|---|---|
+| 1 | **Check out the code** | Same commit as the iOS job. |
+| 2 | **Set up Node.js** | Node 24, with npm's download cache keyed on `rules-tests/package-lock.json`. |
+| 3 | **Set up Java** | Java 21: the Firestore emulator is a Java program. |
+| 4 | **Install test dependencies** | `npm ci`: the exact versions in `package-lock.json`, including `firebase-tools` for the emulator. |
+| 5 | **Run rules tests** | `npm test` starts the Firestore emulator, loads `firestore.rules` and runs [`rules-tests/rules.test.js`](../rules-tests/rules.test.js). A write the rules should refuse but allow (or the other way round) fails the run. |
+
+The emulator uses a fake project (`demo-roadfix`), so this job needs no Firebase account and no secrets, and never touches real data.
+
 ## Speed
 
 The tests themselves take about a second. Most of the run is setup:
@@ -31,13 +45,14 @@ The tests themselves take about a second. Most of the run is setup:
 
 ## Showing the results
 
-- **On a pull request:** the **CI / Build and test (iOS)** check at the bottom shows ✓ or ✗; **Details** opens the run.
+- **On a pull request:** the **CI / Build and test (iOS)** and **CI / Firestore rules tests** checks at the bottom show ✓ or ✗; **Details** opens the run.
 - **On the run page:** the summary shows the test table. Each step's log can be expanded.
 - **Test results file:** download the `test-results` artifact and open `TestResults.xcresult` in Xcode to see every test, its duration and any failure with its line.
 
 ## How it improves security
 
 - **Nothing untested reaches `main`.** Every change is built and tested before it's merged, so a change that breaks the build, the tests or a security check can't slip in.
+- **The security rules are tested.** The rules job sends allowed and forbidden writes straight to the emulator, as an attacker would, so a rule change that lets a citizen act as staff, skip email verification or the rate limit, or write oversized data fails the run.
 - **Private config can't be committed by accident.** Step 2 stops the run if the Firebase or Sentry config, or a `.env` file, is added to the public repo.
 - **Tests never touch production.** CI uses fake Firebase values and no Sentry DSN, so a test run can't read or write real users' data and sends nothing to Sentry. CI holds no production secrets that could leak.
 - **Least privilege.** The workflow's token can only read the repository (`permissions: contents: read`).
@@ -53,4 +68,5 @@ The test job needs no secrets. Steps that do need real values, such as uploading
 ```bash
 bash ci/check-no-secrets.sh
 xcodebuild test -project RoadFix.xcodeproj -scheme RoadFix -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+cd rules-tests && npm install && npm test   # needs Node.js 22+ and Java 21
 ```
