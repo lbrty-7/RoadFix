@@ -1,0 +1,17 @@
+{
+  "name": "roadfix-rules-tests",
+  "private": true,
+  "description": "Integration tests for firestore.rules on the Firebase Emulator",
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-roadfix \"node --test --test-concurrency=1 rules.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.4.0",
+    "firebase-tools": "15.38.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
