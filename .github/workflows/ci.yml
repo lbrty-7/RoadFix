@@ -164,3 +164,39 @@ jobs:
             test.log
           if-no-files-found: ignore
           retention-days: 14
+
+  # Runs firestore.rules on the Firebase Emulator and checks that each rule
+  # allows what it should and refuses what it should (rules-tests/). It's a
+  # separate job on Linux, so it runs at the same time as the iOS job and
+  # doesn't need a Mac.
+  rules-tests:
+    name: Firestore rules tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rules-tests
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: rules-tests/package-lock.json
+
+      # The Firestore emulator is a Java program.
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install test dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run rules tests
+        run: npm test
