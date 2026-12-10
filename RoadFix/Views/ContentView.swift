@@ -14,62 +14,10 @@ struct ContentView: View {
 
     var body: some View {
         TabView {
-            NavigationStack {
-                MapView(reportService: reportService, showingNewReport: $showingNewReport)
-                    // The system navigation bar draws a blurred band over the map,
-                    // so hide it and float the title and account button on the map instead.
-                    .toolbarVisibility(.hidden, for: .navigationBar)
-                    .overlay(alignment: .top) {
-                        VStack(spacing: 8) {
-                            HStack {
-                                Text("RoadFix")
-                                    .font(.title.bold())
-                                Spacer()
-                                accountMenu
-                            }
-                            // An empty map would otherwise look like there
-                            // are no reports.
-                            if let error = reportService.reportsLoadError {
-                                LoadErrorBanner(message: error, retry: reportService.retryListening)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.top, 4)
-                    }
-            }
-            .tabItem {
-                Label("Map", systemImage: "map.fill")
-            }
-
-            NavigationStack {
-                MyReportsView(reportService: reportService)
-                    .navigationTitle("My Reports")
-            }
-            .tabItem {
-                Label("My Reports", systemImage: "list.bullet.rectangle")
-            }
-            .badge(updatedReportCount)
-
-            // Only staff accounts get the dashboard. The role comes from the
-            // user's Firestore profile, and firestore.rules enforces the same
-            // check server-side for status changes.
-            if authViewModel.currentUser?.isStaff == true {
-                NavigationStack {
-                    StaffDashboardView(reportService: reportService)
-                        .navigationTitle("Staff Dashboard")
-                }
-                .tabItem {
-                    Label("Staff", systemImage: "checklist")
-                }
-            }
-
-            NavigationStack {
-                SettingsView()
-                    .navigationTitle("Settings")
-            }
-            .tabItem {
-                Label("Settings", systemImage: "gearshape")
-            }
+            mapTab
+            myReportsTab
+            staffTab
+            settingsTab
         }
         .sheet(isPresented: $showingNewReport) {
             NewReportView(reportService: reportService)
@@ -82,6 +30,75 @@ struct ContentView: View {
         }
         .onDisappear {
             reportService.stopListening()
+        }
+    }
+
+    private var mapTab: some View {
+        NavigationStack {
+            MapView(reportService: reportService, showingNewReport: $showingNewReport)
+                // The system navigation bar draws a blurred band over the map,
+                // so hide it and float the title and account button on the map instead.
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .overlay(alignment: .top) { mapHeader }
+        }
+        .tabItem {
+            Label("Map", systemImage: "map.fill")
+        }
+    }
+
+    // The app's title and account button, floating over the top of the map.
+    private var mapHeader: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text("RoadFix")
+                    .font(.title.bold())
+                Spacer()
+                accountMenu
+            }
+            // An empty map would otherwise look like there
+            // are no reports.
+            if let error = reportService.reportsLoadError {
+                LoadErrorBanner(message: error, retry: reportService.retryListening)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 4)
+    }
+
+    private var myReportsTab: some View {
+        NavigationStack {
+            MyReportsView(reportService: reportService)
+                .navigationTitle("My Reports")
+        }
+        .tabItem {
+            Label("My Reports", systemImage: "list.bullet.rectangle")
+        }
+        .badge(updatedReportCount)
+    }
+
+    // Only staff accounts get the dashboard. The role comes from the
+    // user's Firestore profile, and firestore.rules enforces the same
+    // check server-side for status changes.
+    @ViewBuilder
+    private var staffTab: some View {
+        if authViewModel.currentUser?.isStaff == true {
+            NavigationStack {
+                StaffDashboardView(reportService: reportService)
+                    .navigationTitle("Staff Dashboard")
+            }
+            .tabItem {
+                Label("Staff", systemImage: "checklist")
+            }
+        }
+    }
+
+    private var settingsTab: some View {
+        NavigationStack {
+            SettingsView()
+                .navigationTitle("Settings")
+        }
+        .tabItem {
+            Label("Settings", systemImage: "gearshape")
         }
     }
 

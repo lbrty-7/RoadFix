@@ -11,38 +11,10 @@ struct DeleteAccountView: View {
 
     var body: some View {
         Form {
-            Section {
-                Label("This can't be undone.", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-                Text("Deleting your account permanently removes your login, your profile and every report and photo you've submitted.")
-            }
-
-            Section {
-                SecureField("Current password", text: $password)
-                    .textContentType(.password)
-            } header: {
-                Text("Confirm It's You")
-            }
-
-            if let errorMessage {
-                Section {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                }
-            }
-
-            Section {
-                Button(role: .destructive) {
-                    confirmDelete = true
-                } label: {
-                    if isDeleting {
-                        ProgressView()
-                    } else {
-                        Text("Delete My Account")
-                    }
-                }
-                .disabled(password.isEmpty || isDeleting)
-            }
+            warningSection
+            passwordSection
+            errorSection
+            deleteSection
         }
         .navigationTitle("Delete Account")
         .navigationBarTitleDisplayMode(.inline)
@@ -50,6 +22,49 @@ struct DeleteAccountView: View {
             Button("Delete Account and All Reports", role: .destructive, action: deleteAccount)
         } message: {
             Text("Your reports and photos will be removed for everyone.")
+        }
+    }
+
+    private var warningSection: some View {
+        Section {
+            Label("This can't be undone.", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.red)
+            Text("Deleting your account permanently removes your login, your profile and every report and photo you've submitted.")
+        }
+    }
+
+    private var passwordSection: some View {
+        Section {
+            SecureField("Current password", text: $password)
+                .textContentType(.password)
+        } header: {
+            Text("Confirm It's You")
+        }
+    }
+
+    @ViewBuilder
+    private var errorSection: some View {
+        if let errorMessage {
+            Section {
+                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    // Opens the final confirmation; the account is deleted only from there.
+    private var deleteSection: some View {
+        Section {
+            Button(role: .destructive) {
+                confirmDelete = true
+            } label: {
+                if isDeleting {
+                    ProgressView()
+                } else {
+                    Text("Delete My Account")
+                }
+            }
+            .disabled(password.isEmpty || isDeleting)
         }
     }
 

@@ -34,44 +34,10 @@ struct ChangePasswordView: View {
 
     var body: some View {
         Form {
-            Section("Current Password") {
-                SecureField("Current password", text: $currentPassword)
-                    .textContentType(.password)
-            }
-
-            Section {
-                SecureField("New password", text: $newPassword)
-                    .textContentType(.newPassword)
-                SecureField("Confirm new password", text: $confirmPassword)
-                    .textContentType(.newPassword)
-            } header: {
-                Text("New Password")
-            } footer: {
-                if let validationMessage {
-                    Text(validationMessage)
-                        .foregroundStyle(.red)
-                }
-            }
-
-            if let errorMessage {
-                Section {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                }
-            }
-
-            Section {
-                Button {
-                    save()
-                } label: {
-                    if isSaving {
-                        ProgressView()
-                    } else {
-                        Text("Change Password")
-                    }
-                }
-                .disabled(!canSave)
-            }
+            currentPasswordSection
+            newPasswordSection
+            errorSection
+            saveSection
         }
         .navigationTitle("Change Password")
         .navigationBarTitleDisplayMode(.inline)
@@ -79,6 +45,53 @@ struct ChangePasswordView: View {
             Button("OK") { dismiss() }
         } message: {
             Text("Use your new password the next time you log in.")
+        }
+    }
+
+    private var currentPasswordSection: some View {
+        Section("Current Password") {
+            SecureField("Current password", text: $currentPassword)
+                .textContentType(.password)
+        }
+    }
+
+    // The new password twice, with the first problem found under them.
+    private var newPasswordSection: some View {
+        Section {
+            SecureField("New password", text: $newPassword)
+                .textContentType(.newPassword)
+            SecureField("Confirm new password", text: $confirmPassword)
+                .textContentType(.newPassword)
+        } header: {
+            Text("New Password")
+        } footer: {
+            if let validationMessage {
+                Text(validationMessage)
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var errorSection: some View {
+        if let errorMessage {
+            Section {
+                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    private var saveSection: some View {
+        Section {
+            Button(action: save) {
+                if isSaving {
+                    ProgressView()
+                } else {
+                    Text("Change Password")
+                }
+            }
+            .disabled(!canSave)
         }
     }
 

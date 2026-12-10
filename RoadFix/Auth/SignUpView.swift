@@ -44,11 +44,8 @@ struct SignUpView: View {
             AuthHeader(title: "Create Account", subtitle: "Join RoadFix to report issues around your city.")
 
             credentialsCard
-
             staffSection
-
             passwordHintText
-
             consentSection
 
             AuthErrorText(message: authViewModel.errorMessage)

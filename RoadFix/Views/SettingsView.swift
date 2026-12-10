@@ -34,58 +34,74 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Account") {
-                LabeledContent("Email", value: authViewModel.currentUser?.email ?? "")
-                LabeledContent("Role", value: roleText)
-                LabeledContent("Email Verified", value: authViewModel.isEmailVerified ? String(localized: "Yes") : String(localized: "No"))
-                NavigationLink("Change Password") {
-                    ChangePasswordView()
-                }
-            }
-
-            Section {
-                LabeledContent("Location Access", value: locationStatusText)
-                Button("Open iOS Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
-                }
-            } header: {
-                Text("Privacy")
-            } footer: {
-                Text("RoadFix only uses your location while the app is open, to pin new reports and show where you are on the map.")
-            }
-
-            Section("About") {
-                NavigationLink("Privacy Policy") {
-                    LegalDocumentView(document: .privacy)
-                }
-                NavigationLink("Terms of Use") {
-                    LegalDocumentView(document: .terms)
-                }
-                LabeledContent("Version", value: appVersion)
-            }
-
-            Section {
-                Button("Sign Out", role: .destructive) {
-                    confirmSignOut = true
-                }
-                .signOutConfirmation(isPresented: $confirmSignOut, authViewModel: authViewModel)
-            }
-
-            Section {
-                NavigationLink {
-                    DeleteAccountView()
-                } label: {
-                    Text("Delete Account")
-                        .foregroundStyle(.red)
-                }
-            }
+            accountSection
+            privacySection
+            aboutSection
+            signOutSection
+            deleteAccountSection
         }
         .onAppear(perform: refreshLocationStatus)
         .onChange(of: scenePhase) { _, phase in
             // Pick up changes made in the iOS Settings app.
             if phase == .active { refreshLocationStatus() }
+        }
+    }
+
+    private var accountSection: some View {
+        Section("Account") {
+            LabeledContent("Email", value: authViewModel.currentUser?.email ?? "")
+            LabeledContent("Role", value: roleText)
+            LabeledContent("Email Verified", value: authViewModel.isEmailVerified ? String(localized: "Yes") : String(localized: "No"))
+            NavigationLink("Change Password") {
+                ChangePasswordView()
+            }
+        }
+    }
+
+    private var privacySection: some View {
+        Section {
+            LabeledContent("Location Access", value: locationStatusText)
+            Button("Open iOS Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            }
+        } header: {
+            Text("Privacy")
+        } footer: {
+            Text("RoadFix only uses your location while the app is open, to pin new reports and show where you are on the map.")
+        }
+    }
+
+    private var aboutSection: some View {
+        Section("About") {
+            NavigationLink("Privacy Policy") {
+                LegalDocumentView(document: .privacy)
+            }
+            NavigationLink("Terms of Use") {
+                LegalDocumentView(document: .terms)
+            }
+            LabeledContent("Version", value: appVersion)
+        }
+    }
+
+    private var signOutSection: some View {
+        Section {
+            Button("Sign Out", role: .destructive) {
+                confirmSignOut = true
+            }
+            .signOutConfirmation(isPresented: $confirmSignOut, authViewModel: authViewModel)
+        }
+    }
+
+    private var deleteAccountSection: some View {
+        Section {
+            NavigationLink {
+                DeleteAccountView()
+            } label: {
+                Text("Delete Account")
+                    .foregroundStyle(.red)
+            }
         }
     }
 
