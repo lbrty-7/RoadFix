@@ -20,3 +20,7 @@ web-sim/node_modules/
 # Secrets: never commit environment files
 .env
 .env.*
+
+# Firestore rules tests
+rules-tests/node_modules/
+rules-tests/*-debug.log

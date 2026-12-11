@@ -81,7 +81,15 @@ The unit tests use **Swift Testing** and live in [`RoadFixTests/`](RoadFixTests)
 
 The tests don't need the real Firebase config: like CI, you can write a placeholder with `bash ci/write-test-config.sh` if you don't have one (it leaves an existing file alone).
 
-**Firestore rules tests** against the Firebase emulator are planned in [#6](https://github.com/lbrty-7/RoadFix/issues/6). Until then, rule changes are checked by hand.
+### Firestore rules tests
+
+[`rules-tests/`](rules-tests) checks [`firestore.rules`](firestore.rules) on the Firebase Emulator: roles and the staff invite code, email verification, one report per minute, field types and lengths, who may edit or delete a report, upvotes, photos and list sizes. Each rule has at least one write that must be allowed and one that must be refused, sent straight to Firestore without the app. The tests use a fake project (`demo-roadfix`) and never touch real data.
+
+Needs Node.js 22 or newer and Java 21 (for the emulator). One command:
+
+```bash
+cd rules-tests && npm install && npm test
+```
 
 ## CI/CD
 
@@ -101,6 +109,7 @@ Every pull request and every push to `main` runs [`.github/workflows/ci.yml`](.g
 | 10 | Run tests | Every unit test; one failure fails the run |
 | 11 | Write test summary | Totals and failed tests on the run page |
 | 12 | Upload test results | `TestResults.xcresult` and logs, kept 14 days |
+| – | Firestore rules tests | A second job, on Linux at the same time: runs [`rules-tests/`](rules-tests) on the Firebase Emulator; one refused-but-allowed write fails the run |
 
 **Why it makes the project more secure**
 
@@ -176,6 +185,7 @@ flowchart LR
 | `ci/` | Scripts used by the CI pipeline |
 | `docs/` | The app plan and the CI documentation |
 | `web-sim/` | Browser simulator of the screens |
+| `rules-tests/` | Firestore rules tests on the Firebase Emulator |
 
 To read the code, start at `RoadFixApp.swift`, then `RootView.swift`, then `Views/ContentView.swift` (the tabs).
 
