@@ -6,7 +6,6 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var locationStatus: CLAuthorizationStatus = .notDetermined
-    @State private var confirmSignOut = false
 
     private var locationStatusText: String {
         switch locationStatus {
@@ -16,14 +15,6 @@ struct SettingsView: View {
         case .notDetermined: return String(localized: "Not Asked Yet")
         @unknown default: return String(localized: "Unknown")
         }
-    }
-
-    // Own keys, because "Staff" is also the Staff Dashboard tab, which some
-    // languages word differently from one person's role.
-    private var roleText: String {
-        authViewModel.currentUser?.isStaff == true
-            ? String(localized: "settings.role.staff", defaultValue: "Staff", comment: "A user's role in Settings")
-            : String(localized: "settings.role.citizen", defaultValue: "Citizen", comment: "A user's role in Settings")
     }
 
     private var appVersion: String {
@@ -37,8 +28,6 @@ struct SettingsView: View {
             accountSection
             privacySection
             aboutSection
-            signOutSection
-            deleteAccountSection
         }
         .onAppear(perform: refreshLocationStatus)
         .onChange(of: scenePhase) { _, phase in
@@ -47,25 +36,33 @@ struct SettingsView: View {
         }
     }
 
+    // Who is signed in, at a glance. Everything else about the account
+    // (password, signing out, deleting it) is on AccountView.
     private var accountSection: some View {
-        Section("Account") {
-            LabeledContent("Email", value: authViewModel.currentUser?.email ?? "")
-            LabeledContent("Role", value: roleText)
-            LabeledContent("Email Verified", value: authViewModel.isEmailVerified ? String(localized: "Yes") : String(localized: "No"))
-            NavigationLink("Change Password") {
-                ChangePasswordView()
+        Section {
+            NavigationLink {
+                AccountView()
+            } label: {
+                AccountHeader()
             }
         }
     }
 
     private var privacySection: some View {
         Section {
-            LabeledContent("Location Access", value: locationStatusText)
-            Button("Open iOS Settings") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    openURL(url)
+            // One row: it shows the current choice and changes it in the
+            // iOS Settings app (↗: it leaves RoadFix, so no arrow).
+            Button(action: openIOSSettings) {
+                LabeledContent("Location Access") {
+                    HStack(spacing: 6) {
+                        Text(locationStatusText)
+                        Image(systemName: "arrow.up.forward.app")
+                            .accessibilityHidden(true)
+                    }
                 }
             }
+            .tint(.primary)
+            .accessibilityHint("Opens the iOS Settings app")
         } header: {
             Text("Privacy")
         } footer: {
@@ -85,39 +82,13 @@ struct SettingsView: View {
         }
     }
 
-    private var signOutSection: some View {
-        Section {
-            Button("Sign Out", role: .destructive) {
-                confirmSignOut = true
-            }
-            .signOutConfirmation(isPresented: $confirmSignOut, authViewModel: authViewModel)
-        }
-    }
-
-    private var deleteAccountSection: some View {
-        Section {
-            NavigationLink {
-                DeleteAccountView()
-            } label: {
-                Text("Delete Account")
-                    .foregroundStyle(.red)
-            }
+    private func openIOSSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            openURL(url)
         }
     }
 
     private func refreshLocationStatus() {
         locationStatus = CLLocationManager().authorizationStatus
-    }
-}
-
-extension View {
-    /// Asks before signing out, from Settings and from the map's account menu.
-    func signOutConfirmation(isPresented: Binding<Bool>, authViewModel: AuthViewModel) -> some View {
-        confirmationDialog("Sign out of RoadFix?", isPresented: isPresented, titleVisibility: .visible) {
-            Button("Sign Out", role: .destructive) {
-                authViewModel.signOut()
-            }
-            Button("Cancel", role: .cancel) {}
-        }
     }
 }
