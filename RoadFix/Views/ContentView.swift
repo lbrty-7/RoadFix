@@ -4,7 +4,6 @@ struct ContentView: View {
     @EnvironmentObject var authViewModel: AuthViewModel
     @StateObject private var reportService = ReportService()
     @State private var showingNewReport = false
-    @State private var confirmSignOut = false
 
     // The user's reports whose status staff changed since they last looked.
     private var updatedReportCount: Int {
@@ -53,7 +52,7 @@ struct ContentView: View {
                 Text("RoadFix")
                     .font(.title.bold())
                 Spacer()
-                accountMenu
+                accountButton
             }
             // An empty map would otherwise look like there
             // are no reports.
@@ -102,15 +101,11 @@ struct ContentView: View {
         }
     }
 
-    private var accountMenu: some View {
-        Menu {
-            if let user = authViewModel.currentUser {
-                Text(user.email)
-                Text(user.isStaff ? "Role: Staff" : "Role: Citizen")
-            }
-            Button("Sign Out", role: .destructive) {
-                confirmSignOut = true
-            }
+    // Opens the Account screen, the one place for everything about the
+    // account (also reachable from the card at the top of Settings).
+    private var accountButton: some View {
+        NavigationLink {
+            AccountView()
         } label: {
             Image(systemName: "person.crop.circle")
                 .font(.title2)
@@ -121,7 +116,6 @@ struct ContentView: View {
         }
         .tint(.primary)
         .accessibilityLabel("Account")
-        .signOutConfirmation(isPresented: $confirmSignOut, authViewModel: authViewModel)
     }
 }
 

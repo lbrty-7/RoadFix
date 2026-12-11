@@ -531,6 +531,22 @@
         }
       }
     },
+    "Confirm your email to send reports. Open the link we sent you, then come back here." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmă adresa de e-mail ca să poți trimite sesizări. Deschide linkul pe care ți l-am trimis, apoi revino aici."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтвердите e-mail, чтобы отправлять заявки. Откройте ссылку из письма и вернитесь сюда."
+          }
+        }
+      }
+    },
     "Could not finish creating your account. Try again." : {
       "localizations" : {
         "ro" : {
@@ -1011,6 +1027,22 @@
         }
       }
     },
+    "Email Status" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starea e-mailului"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Статус e-mail"
+          }
+        }
+      }
+    },
     "Everyone will see this report as %@." : {
       "localizations" : {
         "ro" : {
@@ -1091,6 +1123,22 @@
         }
       }
     },
+    "Not Verified" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neconfirmat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не подтверждён"
+          }
+        }
+      }
+    },
     "Note saved" : {
       "localizations" : {
         "ro" : {
@@ -1119,6 +1167,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Одна из ваших заявок ещё ожидает отправки. Новую можно будет отправить, когда вы снова будете в сети."
+          }
+        }
+      }
+    },
+    "Opens the iOS Settings app" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deschide aplicația Configurări"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает Настройки iOS"
           }
         }
       }
@@ -1361,6 +1425,22 @@
         }
       }
     },
+    "Verified" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтверждён"
+          }
+        }
+      }
+    },
     "Waiting to Send" : {
       "localizations" : {
         "ro" : {
@@ -1453,22 +1533,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Письмо отправлено. Оно может прийти через несколько минут."
-          }
-        }
-      }
-    },
-    "Email Verified" : {
-      "localizations" : {
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E-mail confirmat"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E-mail подтверждён"
           }
         }
       }
@@ -2065,22 +2129,6 @@
         }
       }
     },
-    "No" : {
-      "localizations" : {
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nu"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нет"
-          }
-        }
-      }
-    },
     "No guarantee of repairs" : {
       "localizations" : {
         "ro" : {
@@ -2221,22 +2269,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Сначала старые"
-          }
-        }
-      }
-    },
-    "Open iOS Settings" : {
-      "localizations" : {
-        "ro" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Deschideți aplicația Configurări"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Открыть Настройки iOS"
           }
         }
       }
@@ -2701,38 +2733,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Роль"
-          }
-        }
-      }
-    },
-    "Role: Citizen" : {
-      "localizations" : {
-        "ro" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Rol: Cetățean"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Роль: Житель"
-          }
-        }
-      }
-    },
-    "Role: Staff" : {
-      "localizations" : {
-        "ro" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Rol: Personal"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Роль: Сотрудник"
           }
         }
       }
@@ -3549,22 +3549,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Отозвать эту заявку?"
-          }
-        }
-      }
-    },
-    "Yes" : {
-      "localizations" : {
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Da"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Да"
           }
         }
       }
