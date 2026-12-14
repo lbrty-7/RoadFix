@@ -60,60 +60,44 @@ private struct UpdatedLabelStyle: LabelStyle {
 private struct MyReportRow: View {
     let report: Report
     @ObservedObject var reportService: ReportService
+    @ScaledMetric private var iconSize: CGFloat = 32
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
             categoryIcon
-            summary
-            Spacer()
-            statusColumn
+            VStack(alignment: .leading, spacing: 4) {
+                updateMarker
+                ReportRowSummary(report: report, reportService: reportService)
+            }
         }
+        .padding(.vertical, 2)
     }
 
-    // The category's symbol on a circle in the status colour.
+    // The category's symbol on a circle in the status colour. The row
+    // already names both, so VoiceOver skips it.
     private var categoryIcon: some View {
         Image(systemName: report.category.systemImage)
-            .font(.system(size: 14, weight: .bold))
+            .font(.footnote.bold())
             .foregroundStyle(.white)
-            .frame(width: 32, height: 32)
+            .frame(width: iconSize, height: iconSize)
             .background(report.status.color)
             .clipShape(Circle())
+            .accessibilityHidden(true)
     }
 
-    private var summary: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(report.category.title)
-                .font(.subheadline.bold())
-            ReportAddressView(report: report, reportService: reportService)
-                .font(.caption)
-                .lineLimit(1)
-            Text(report.description)
-                .font(.caption)
+    // Waiting to Send, or Updated when staff changed it since it was last opened.
+    @ViewBuilder
+    private var updateMarker: some View {
+        if report.isPending {
+            Label("Waiting to Send", systemImage: "icloud.and.arrow.up")
+                .font(.caption2.bold())
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Text(report.createdAt.formatted(date: .abbreviated, time: .shortened))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    // Waiting to Send or Updated, then the status and the upvote count.
-    private var statusColumn: some View {
-        VStack(alignment: .trailing, spacing: 6) {
-            if report.isPending {
-                Label("Waiting to Send", systemImage: "icloud.and.arrow.up")
-                    .font(.caption2.bold())
-                    .foregroundStyle(.secondary)
-            } else if reportService.hasUnseenUpdate(report) {
-                Label("Updated", systemImage: "circle.fill")
-                    .font(.caption2.bold())
-                    .foregroundStyle(.blue)
-                    .labelStyle(UpdatedLabelStyle())
-            }
-            StatusBadge(status: report.status)
-            Label("\(report.upvoteCount)", systemImage: "hand.thumbsup.fill")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .labelStyle(CompactLabelStyle())
+        } else if reportService.hasUnseenUpdate(report) {
+            Label("Updated", systemImage: "circle.fill")
+                .font(.caption2.bold())
+                .foregroundStyle(.blue)
+                .labelStyle(UpdatedLabelStyle())
         }
     }
 }
