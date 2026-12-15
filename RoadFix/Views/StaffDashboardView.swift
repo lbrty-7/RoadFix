@@ -95,64 +95,50 @@ struct StaffDashboardView: View {
     }
 }
 
-/// One report in the staff list: tapping the summary opens the report, the
-/// picker under it changes the status, and a swipe offers Delete.
+/// One report in the staff list: tapping opens it, a swipe from the left or a
+/// long press changes the status, and a swipe from the right offers Delete.
 private struct StaffReportRow: View {
     let report: Report
     @ObservedObject var reportService: ReportService
     let onOpen: () -> Void
     let onDelete: () -> Void
+    @State private var requestedStatus: ReportStatus?
+    @ScaledMetric private var thumbnailSize: CGFloat = 64
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            // Borderless so only this part opens the report; otherwise the
-            // whole row (including the status picker) would act as one button.
-            Button(action: onOpen) {
-                HStack(alignment: .top, spacing: 12) {
-                    if report.hasPhoto {
-                        ReportPhotoView(reportID: report.id, reportService: reportService, size: .thumbnail)
-                            .frame(width: 64, height: 64)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-                    details
+        Button(action: onOpen) {
+            HStack(alignment: .top, spacing: 12) {
+                if report.hasPhoto {
+                    ReportPhotoView(reportID: report.id, reportService: reportService, size: .thumbnail)
+                        .frame(width: thumbnailSize, height: thumbnailSize)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .contentShape(Rectangle())
+                ReportRowSummary(report: report, reportService: reportService)
             }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.primary)
-
-            StatusPicker(report: report, reportService: reportService)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 4)
+        .tint(.primary)
+        .swipeActions(edge: .leading, allowsFullSwipe: false) { statusButtons }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
         }
+        .contextMenu {
+            statusButtons
+            Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+        }
+        .modifier(StatusChangeConfirmation(
+            report: report, reportService: reportService, requestedStatus: $requestedStatus
+        ))
     }
 
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label(report.category.title, systemImage: report.category.systemImage)
-                    .font(.subheadline.bold())
-                Spacer()
-                StatusBadge(status: report.status)
+    // One button for each status the report isn't in yet; each asks first.
+    private var statusButtons: some View {
+        ForEach(ReportStatus.allCases.filter { $0 != report.status }, id: \.self) { status in
+            Button("Mark as \(status.title)", systemImage: status.systemImage) {
+                requestedStatus = status
             }
-
-            ReportAddressView(report: report, reportService: reportService)
-                .font(.caption)
-                .lineLimit(1)
-
-            Text(report.description)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-
-            HStack(spacing: 12) {
-                Label("\(report.upvoteCount)", systemImage: "hand.thumbsup.fill")
-                Text(report.createdAt.formatted(.relative(presentation: .named)))
-            }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
+            .tint(status.color)
         }
     }
 }

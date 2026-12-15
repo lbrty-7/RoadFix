@@ -254,22 +254,9 @@ struct StatusPicker: View {
             }
         }
         .pickerStyle(.segmented)
-        .confirmationDialog(
-            "Change the status?",
-            isPresented: Binding(
-                get: { requestedStatus != nil },
-                set: { if !$0 { requestedStatus = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: requestedStatus
-        ) { status in
-            Button("Mark as \(status.title)") {
-                reportService.updateStatus(report, to: status)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { status in
-            Text("Everyone will see this report as \(status.title).")
-        }
+        .modifier(StatusChangeConfirmation(
+            report: report, reportService: reportService, requestedStatus: $requestedStatus
+        ))
     }
 }
 
@@ -407,6 +394,8 @@ struct StatusBadge: View {
     var body: some View {
         Text(status.title)
             .font(.caption.bold())
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(status.color.opacity(0.2))
