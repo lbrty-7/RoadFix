@@ -7,6 +7,8 @@ struct MapView: View {
     @StateObject private var locationManager = LocationManager()
     @State private var selectedReport: Report?
     @State private var cameraPosition: MapCameraPosition = .automatic
+    // Where the camera last came to rest.
+    @State private var lastRegion: MKCoordinateRegion?
     // Resolved issues are hidden by default so the map shows what's still open.
     @State private var visibleStatuses: Set<ReportStatus> = [.reported, .inProgress]
     @State private var visibleCategories = Set(ReportCategory.allCases)
@@ -65,6 +67,12 @@ struct MapView: View {
             }
         }
         .onMapCameraChange(frequency: .onEnd) { context in
+            lastRegion = context.region
+            // .automatic refits the camera whenever the pins change, and a new
+            // cluster size changes the pins, so the two refitted each other
+            // forever and froze the app. Regroup only once the map has been
+            // moved, by the user or to a set place.
+            guard cameraPosition != .automatic else { return }
             clusterCellSize = ReportCluster.cellSize(forLatitudeSpan: context.region.span.latitudeDelta)
         }
     }
@@ -75,7 +83,9 @@ struct MapView: View {
             // follows the user once a location comes in.
             locationManager.requestLocation()
             withAnimation {
-                cameraPosition = .userLocation(fallback: .automatic)
+                // Without a location yet, stay where the map is; .automatic
+                // here could start the refit loop described in reportsMap.
+                cameraPosition = .userLocation(fallback: lastRegion.map { .region($0) } ?? .automatic)
             }
         } label: {
             mapButtonIcon("location.fill")
